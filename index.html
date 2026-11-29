@@ -97,7 +97,7 @@ body.menu .vel,body.menu .espelho,body.menu .reta{display:none!important}
 body.two .poderes{--c:clamp(32px,5.4vmin,46px);top:calc(clamp(30px,7vmin,56px) + 16px);left:10px}
 body.two #it1{left:calc(50% + 10px)}
 body:not(.two) #it1,body.menu .poderes{display:none!important}
-.pd{position:absolute;width:var(--c);height:var(--c);border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(12,20,45,.5);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+#bI{display:none!important}.pd{pointer-events:auto;touch-action:none;position:absolute;width:var(--c);height:var(--c);border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(12,20,45,.5);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 .pd i{font-style:normal;font-size:calc(var(--c)*.48);opacity:.22;filter:grayscale(1)}
 .pd u{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);text-decoration:none;font:900 calc(var(--c)*.27)/1 system-ui;background:#0b1024;border-radius:8px;padding:1px 5px;color:var(--cor)}
 .pd em{position:absolute;right:-3px;top:-3px;display:none;font:900 calc(var(--c)*.27)/1 system-ui;font-style:normal;background:#ffc300;color:#222;border-radius:9px;padding:2px 5px}
@@ -604,7 +604,7 @@ function hgt(x,z,d){if(d===undefined)d=tdist(x,z);var ro=Math.sqrt(x*x+z*z),m=sm
 function inst(geo,mat,n){var m=new THREE.InstancedMesh(geo,mat,n);m.frustumCulled=false;scene.add(m);return m}
 // ===== Colisao com objetos laterais (arvores, postes, arquibancada, torre) =====
 // Grade espacial de circulos; sem alocacao por quadro. Desliga com COLISAO_OBJ=false.
-var COLISAO_OBJ=true,COL_EXTRA=7,ARV_FILEIRA=true,COL_KR=1.5,COL_CEL=16;
+var COLISAO_OBJ=true,COL_EXTRA=0,ARV_FILEIRA=true,COL_KR=1.5,COL_CEL=16;
 var colX=[],colZ=[],colR=[],colG={},colN=0;
 function colAdd(x,z,r){if(!COLISAO_OBJ)return;var i=colN++;colX[i]=x;colZ[i]=z;colR[i]=r;
  var cx=Math.floor((x-r)/COL_CEL),cx2=Math.floor((x+r)/COL_CEL),cz=Math.floor((z-r)/COL_CEL),cz2=Math.floor((z+r)/COL_CEL);
@@ -2221,7 +2221,7 @@ function mtof(m){return 440*Math.pow(2,(m-69)/12)}
 function loopNoise(type,freq,Q){var s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;var f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=Q||1;var g=AC.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(master);s.start();return {g:g,f:f}}
 function initAudio(){
  if(AC){try{AC.resume()}catch(e){}return}
- try{try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback',sampleRate:32000})}catch(_){AC=new (window.AudioContext||window.webkitAudioContext)()}master=AC.createGain();master.gain.value=volGeral();master.connect(AC.destination);
+ try{try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback',sampleRate:32000})}catch(_){AC=new (window.AudioContext||window.webkitAudioContext)()}master=AC.createGain();master.gain.value=volGeral();var SOM_GANHO=2.3,_cp=AC.createDynamicsCompressor();_cp.threshold.value=-20;_cp.knee.value=14;_cp.ratio.value=6;_cp.attack.value=.003;_cp.release.value=.2;var _bg=AC.createGain();_bg.gain.value=SOM_GANHO;master.connect(_cp);_cp.connect(_bg);_bg.connect(AC.destination);
   noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);var d=noiseBuf.getChannelData(0);for(var q=0;q<d.length;q++)d[q]=Math.random()*2-1;
   function eng(){var o1=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o1.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=500;g.gain.value=0;o1.connect(f);o2.connect(f);f.connect(g);var out=g;if(AC.createStereoPanner){var p=AC.createStereoPanner();g.connect(p);p.connect(master);out=p}else g.connect(master);o1.start();o2.start();return {o1:o1,o2:o2,f:f,g:g,p:out===g?null:out}}
   
@@ -2280,7 +2280,7 @@ $('snd').addEventListener('pointerdown',function(e){e.preventDefault();muted=!mu
 /* ---------- controles ---------- */
 function bind(id,k){var e=$(id);function dn(ev){ev.preventDefault();try{e.setPointerCapture(ev.pointerId)}catch(_){}key[k]=1;e.classList.add('on')}function up(ev){ev.preventDefault();if(k!=='I')key[k]=0;e.classList.remove('on')}
  e.addEventListener('pointerdown',dn);e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up);e.addEventListener('lostpointercapture',up);e.addEventListener('contextmenu',function(ev){ev.preventDefault()})}
-bind('bL','L');bind('bR','R');bind('bB','B');bind('bD','D');bind('bN','N');bind('bI','I');
+bind('bL','L');bind('bR','R');bind('bB','B');bind('bD','D');bind('bN','N');$('it0').addEventListener('pointerdown',function(ev){var d=ev.target&&ev.target.closest?ev.target.closest('.pd'):null;if(!d)return;var m=/\bp(\d)\b/.exec(d.className);if(!m)return;ev.preventDefault();kb[{oleo:'P2',pulso:'P4',escudo:'P3',foguete:'P1'}[BOTOES[+m[1]].p]]=1});
 // teclado: 1 jogador usa WASD ou setas; com 2, J1 = WASD e J2 = setas
 var TJ1={KeyA:'L',KeyD:'R',KeyW:'A',KeyS:'B',ShiftLeft:'D',KeyZ:'D',Space:'N',KeyN:'N',KeyE:'I',KeyC:'V',KeyQ:'V',KeyR:'M',Digit1:'P1',Digit2:'P2',Digit3:'P3',Digit4:'P4'};
 var TSOLO={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'A',ArrowDown:'B',ShiftRight:'D',Enter:'I'};
@@ -2726,17 +2726,17 @@ function chegar(v,alvo,sobe,desce,dt){return v<alvo?Math.min(alvo,v+sobe*dt):Mat
 function aplicarAmbiente(){
  misturaChaves(AMB.h);var dyn=OP.clima===3,ch=AMB.chuva,ne=AMB.neve,nub=Math.max(ch*.95,ne*.74),noite=K.noite,clar=1-noite*.88;AMB.nublado=nub;AMB.noite=noite;
  // céu encoberto: puxa as cores para o cinza do tipo de tempo
- var cinza=ch>=ne?V3(.15,.185,.245):DESERTO?V3(.56,.34,.16):V3(.47,.53,.65);cinza.multiplyScalar(Math.max(.07,clar));
+ var cinza=ch>=ne?V3(.15,.185,.245):DESERTO?V3(.82,.58,.33):V3(.47,.53,.65);cinza.multiplyScalar(Math.max(.07,clar));
  var u=skyMat.uniforms;u.uZen.value.copy(K.zen).lerp(cinza.clone().multiplyScalar(.6),nub);u.uMid.value.copy(K.mid).lerp(cinza,nub);
  var hor=K.hor.clone().lerp(cinza.clone().multiplyScalar(1.12),nub*.92);u.uFog.value=hor;scene.fog.color.setRGB(hor.x,hor.y,hor.z);
  u.uSolCor.value.copy(K.solCor).multiplyScalar(1-nub*.9);u.uDisco.value=K.disco*(1-nub);u.uNL.value.copy(K.nl).lerp(cinza.clone().multiplyScalar(1.45),nub);u.uNS.value.copy(K.ns).lerp(cinza.clone().multiplyScalar(.55),nub);
  u.uCob.value=nub;u.uEst.value=K.estrelas*(1-nub);u.uLua.value=smooth(.55,.95,noite)*(1-nub*.92);u.uAurora.value=smooth(.7,1,noite)*(1-ch)*(.4+.6*Math.max(ne,AMB.chao*.7))*(1-ne*.35);u.uArco.value=AMB.arco;u.uRaio.value=AMB.raio;
  sunDir.copy(K.sol).normalize();u.uSun.value.copy(sunDir);
  // luzes
- sun.color.setRGB(K.dir.x,K.dir.y,K.dir.z).lerp(_sc.setRGB(.55,.65,.85),nub*.7);sun.intensity=baseSol*K.dirI*(1-Math.max(.86*ch,.62*ne))+AMB.raio*1.4;
+ sun.color.setRGB(K.dir.x,K.dir.y,K.dir.z).lerp(_sc.setRGB(.55,.65,.85),nub*.7);sun.intensity=baseSol*K.dirI*(1-Math.max(.8*ch,.62*ne*(DESERTO?.5:1)))+AMB.raio*1.4;
  hemi.color.setRGB(K.hs.x,K.hs.y,K.hs.z).lerp(_sc.setRGB(.42,.5,.66),nub*.6);hemi.groundColor.setRGB(K.hg.x,K.hg.y,K.hg.z).lerp(_sc.setRGB(.55,.6,.72),AMB.chao*.55);
- hemi.intensity=baseHemi*K.hI*(1+.12*ne-.08*ch)+AMB.raio*2.2;
- scene.fog.near=FOGBASE[0]*(1-.55*ch-.62*ne)*(1-.18*noite);scene.fog.far=FOGBASE[1]*(1-.46*ch-.55*ne);
+ hemi.intensity=baseHemi*K.hI*(1+(DESERTO?.32:.12)*ne-.08*ch)+AMB.raio*2.2;
+ var neF=ne*(DESERTO?.32:.85),chF=ch*.85;scene.fog.near=Math.max(FOGBASE[0]*.62,FOGBASE[0]*(1-.55*chF-.62*neF)*(1-.12*noite));scene.fog.far=Math.max(FOGBASE[1]*.6,FOGBASE[1]*(1-.46*chF-.55*neF));
  // superfícies
  TU.uNeve.value=AMB.chao;TU.uMolhado.value=AMB.molhado;TU.uChuva.value=ch;TU.uVento.value=1+ch*2.4+ne*.8;
  var env=K.env*(1-.35*nub);
