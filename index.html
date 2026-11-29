@@ -7009,6 +7009,55 @@ var _bindMenuRk=bindMenu;
 bindMenu=function(){_bindMenuRk();var ref=document.getElementById('cxM')||document.getElementById('onlM')||document.getElementById('jogar');
  if(ref&&!document.getElementById('rkM')){var b=document.createElement('button');b.className='it';b.id='rkM';ref.parentNode.insertBefore(b,ref.nextSibling)}
  var m=document.getElementById('rkM');if(m){m.textContent='Ranking 🏆';m.onclick=function(){rkAbrir()}}};
+
+/* ===== CARRO DE RANKING: igual para todos (250 km/h, nitro nivel maximo, melhorias no maximo) ===== */
+var RK_UP=1+.024*8;
+function rkCarro(){try{
+ var cap=capDe(250,NITRO_F[2]);setVmax(cap);
+ karts.forEach(function(k){k.up={vel:RK_UP,ace:RK_UP,ade:RK_UP,fre:RK_UP,con:RK_UP,solta:0};k.cap=cap;k.cons=NITRO_D[2];k.nf=(NITRO_F[2]-1)/.19;k.nitro=1})
+}catch(e){}}
+var _ocRk=onlComeca;
+onlComeca=function(d){_ocRk(d);rkCarro()};
+/* ===== LOJA DO RANKING: moedas do ranking + estetica (pintura, rodas, neon, carrocerias por divisao) ===== */
+var RKL_KEY='kartTurboRankLoja',RK_VIEW='rank',RK_ABA='p';
+var RKL_RAR=[['Comum','#9db0d6'],['Raro','#4da3ff'],['Épico','#b36bff'],['Lendário','#ffb020']],RKL_MIN=[0,100,300,600];
+var RKL_CORPOS=[{id:0,n:'Carro de série',min:0},{id:6,n:'Aero Prata',min:100},{id:7,n:'Escape Ouro',min:300},{id:8,n:'Rali Platina',min:600},{id:11,n:'Elite Lendário',min:1000}];
+function rklLer(){var o={};try{o=JSON.parse(localStorage.getItem(RKL_KEY)||'{}')||{}}catch(e){}
+ o.m=o.m|0;o.tem=o.tem||[];o.eq=o.eq||{};o.pts=o.pts|0;return o}
+function rklGravar(o){try{localStorage.setItem(RKL_KEY,JSON.stringify(o))}catch(e){}}
+function rklMoedas(pos){return [0,30,15,8,4][pos]||4}
+function rklGanha(pos,ganho){var o=rklLer();o.m+=rklMoedas(pos);o.pts=Math.max(0,o.pts+(ganho|0));rklGravar(o);return rklMoedas(pos)}
+function rklRar(x){var p=x.preco|0;return p<=150?0:p<=300?1:p<=600?2:3}
+function rklPreco(x){var p=x.preco|0;return p===0?0:Math.max(30,Math.round(p*.4))}
+function rklLista(a){return a==='p'?PINTURAS:a==='r'?RODAS_COR:NEONS}
+function rklItens(a){return rklLista(a).map(function(x){return {id:x.id,n:x.n,col:x.col,rar:rklRar(x),preco:rklPreco(x)}})}
+function rklAcao(a,id){var o=rklLer(),k=a+':'+id,it=rklItens(a).filter(function(x){return x.id===id})[0];if(!it)return;
+ if(o.tem.indexOf(k)<0&&it.preco>0){if(o.pts<RKL_MIN[it.rar])return;if(o.m<it.preco)return;o.m-=it.preco;o.tem.push(k)}
+ o.eq[a]=id;rklGravar(o);rkUI()}
+function rklCorpo(id){var o=rklLer(),c=RKL_CORPOS.filter(function(x){return x.id===id})[0];if(!c||o.pts<c.min)return;o.eq.k=id;rklGravar(o);rkUI()}
+function rklCfg(){var o=rklLer(),eq=o.eq,p=acha(PINTURAS,eq.p)||PINTURAS[0],r=acha(RODAS_COR,eq.r)||RODAS_COR[0],n=acha(NEONS,eq.n)||NEONS[0],kit=eq.k|0,c=RKL_CORPOS.filter(function(x){return x.id===kit})[0];if(!c||o.pts<c.min)kit=0;
+ return {n:rkNome(),col:p.col,suit:0xf4f6fa,hel:hexCor(p.col),acc:p.acc,pat:0,extra:0,num:'1',kit:kit,raio:r.col,neon:n.col,of:{aero:'',para:'',saia:'',capo:'',rodaM:'',pinca:'',adesivo:'',motor:8,turbo:8,pneus:8,freios:8,direcao:8,nf:3,nd:3}}}
+var _rkCarroL=rkCarro;
+rkCarro=function(){_rkCarroL();try{trocarModelo(0,rklCfg(),'kart')}catch(e){}};
+/* na tela do ranking: botoes e loja */
+var _rkUIBase=rkUI;
+rkUI=function(){_rkUIBase();var p=document.getElementById('rkT'),c=document.getElementById('rkCx');if(!p||!c||!RK_ABERTO)return;
+ var o=rklLer(),dv=rkDivisao(o.pts);
+ if(RK_DADOS){var eu=rkId();RK_DADOS.forEach(function(r){if(r.id===eu&&r.pontos!==o.pts){o.pts=r.pontos;rklGravar(o)}});dv=rkDivisao(o.pts)}
+ if(RK_VIEW==='loja'){var h='<h2>🛍️ Loja do ranking</h2><small class="i">🪙 <b>'+o.m+'</b> moedas · '+dv[1]+' '+dv[0]+' ('+o.pts+' pts) · ganhe moedas vencendo online</small><div style="display:flex;gap:6px;margin:6px 0">';
+  [['p','Pintura'],['r','Rodas'],['n','Neon'],['k','Carros']].forEach(function(t){h+='<button data-aba="'+t[0]+'" style="margin:0;padding:9px;background:'+(RK_ABA===t[0]?'#1f6feb':'#2a3550')+'">'+t[1]+'</button>'});h+='</div>';
+  if(RK_ABA==='k'){RKL_CORPOS.forEach(function(x){var ok=o.pts>=x.min,eq=(o.eq.k|0)===x.id;h+='<div class="lin'+(eq?' eu':'')+'"><span class="nm">'+x.n+'</span><small>'+(ok?'liberado':'🔒 '+x.min+' pts')+'</small><button data-k="'+x.id+'" style="width:auto;margin:0;padding:6px 10px;font-size:13px"'+(ok?'':' disabled')+'>'+(eq?'EM USO':'USAR')+'</button></div>'});h+='<small class="i">Ao subir de divisão você ganha um carro novo, mais bonito (a força é a mesma).</small>'}
+  else rklItens(RK_ABA).forEach(function(x){var k=RK_ABA+':'+x.id,tem=x.preco===0||o.tem.indexOf(k)>=0,eq=o.eq[RK_ABA]===x.id||(!o.eq[RK_ABA]&&x.preco===0&&x.id===rklLista(RK_ABA)[0].id),lock=!tem&&o.pts<RKL_MIN[x.rar],cor=x.col?'#'+('000000'+x.col.toString(16)).slice(-6):'#555';
+   h+='<div class="lin'+(eq?' eu':'')+'"><span style="width:14px;height:14px;border-radius:50%;background:'+cor+';border:1px solid #fff"></span><span class="nm">'+rkEsc(x.n)+'<br><small style="color:'+RKL_RAR[x.rar][1]+'">'+RKL_RAR[x.rar][0]+(lock?' · 🔒 '+RKL_MIN[x.rar]+' pts':'')+'</small></span><button data-i="'+x.id+'" style="width:auto;margin:0;padding:6px 10px;font-size:13px"'+((lock||(!tem&&o.m<x.preco))?' disabled':'')+'>'+(eq?'EM USO':tem?'USAR':'🪙 '+x.preco)+'</button></div>'});
+  h+='<button id="rkV">VOLTAR AO RANKING</button><button id="rkX2" style="background:#2a3550">FECHAR</button>';c.innerHTML=h;
+  Array.prototype.forEach.call(c.querySelectorAll('button[data-aba]'),function(b){b.onclick=function(){RK_ABA=b.getAttribute('data-aba');rkUI()}});
+  Array.prototype.forEach.call(c.querySelectorAll('button[data-i]'),function(b){b.onclick=function(){rklAcao(RK_ABA,b.getAttribute('data-i'))}});
+  Array.prototype.forEach.call(c.querySelectorAll('button[data-k]'),function(b){b.onclick=function(){rklCorpo(parseInt(b.getAttribute('data-k'),10))}});
+  document.getElementById('rkV').onclick=function(){RK_VIEW='rank';rkUI()};document.getElementById('rkX2').onclick=function(){RK_ABERTO=false;RK_VIEW='rank';rkUI();try{showMenu()}catch(e){}};return}
+ var bt=document.createElement('button');bt.id='rkL';bt.style.background='#6a3fd0';bt.textContent='🛍️ LOJA · 🪙 '+o.m+' moedas';var x=document.getElementById('rkX');if(x)x.parentNode.insertBefore(bt,x);bt.onclick=function(){RK_VIEW='loja';rkUI()}};
+/* moedas ao terminar a corrida online */
+var _rkEnviarL=rkEnviar;
+rkEnviar=function(pos,n){return _rkEnviarL(pos,n).then(function(r){if(r&&r.ok){var m=rklGanha(pos,r.ganho);if(typeof cxToast==='function')setTimeout(function(){cxToast('🪙 +'+m+' moedas do ranking')},1800)}return r})};
 /* =====================================================================
    GRAF_LUZ · acabamento de luz e cor do cenario (fase final)
    O jogo ja tem ceu com ciclo de hora, nuvens, bloom, vinheta, raios de sol e
@@ -7175,6 +7224,27 @@ function gvFrame(dt){if(!GRAF_VEL_LIGADO||!player)return;
  gvS+=(alvo-gvS)*Math.min(1,dt*4);if(gvK>0)gvK=Math.max(0,gvK-dt*3);
  gvTela(dt,em&&!two&&!!OP.lines&&gvS>.015);
  if(state==='race'||state==='finish')gvMarcas(dt)}
+/* ===== PILOTO MAIS DEFINIDO: tronco em blocos (menos bolinha), ombros angulosos, gola, faixa e cinto ===== */
+corpoPiloto=function(add,pil,suit,glove,carbon){if(!PILOTO_CORPO)return;
+ var faixa=new THREE.MeshStandardMaterial({color:0xc8141c,roughness:.7,metalness:0}),fivela=new THREE.MeshStandardMaterial({color:0xd8dde4,roughness:.25,metalness:.9}),
+  claro=new THREE.MeshStandardMaterial({color:0xf2f4f8,roughness:.6,metalness:0});
+ // pescoco e gola
+ add(gCyl,suit,0,2.13,-.56,.17,.2,.17,0,0,0,pil);
+ add(gBox,carbon,0,2.05,-.56,.5,.09,.36,0,0,0,pil);
+ // peito (bloco) e cintura mais estreita
+ add(gBox,suit,0,1.82,-.56,.86,.5,.46,0,0,0,pil);
+ add(gBox,suit,0,1.45,-.54,.64,.34,.4,0,0,0,pil);
+ // linha do zíper e faixa no peito
+ add(gBox,claro,0,1.84,-.32,.05,.46,.02,0,0,0,pil);
+ add(gBox,faixa,0,1.95,-.31,.78,.06,.02,0,0,0,pil);
+ // ombros em bloco, levemente inclinados
+ [-1,1].forEach(function(s){
+  add(gBox,suit,s*.5,1.99,-.58,.26,.2,.34,0,0,s*.35,pil);
+  add(gBox,carbon,s*.52,2.07,-.58,.2,.05,.28,0,0,s*.35,pil);
+  add(gBox,faixa,s*.22,1.7,-.31,.08,.62,.02,0,0,s*-.18,pil);
+  add(gBox,faixa,s*.18,1.2,-.22,.07,.5,.02,.9,0,s*-.3,pil)});
+ add(gBox,fivela,0,1.42,-.31,.16,.14,.03,0,0,0,pil);
+ add(gBox,suit,0,1.12,-.5,.5,.1,.38,0,0,0,pil)};
 
 if(location.hash==='#app'){document.body.classList.add('app')}
 menuHTML=$('ov').firstChild.innerHTML;
