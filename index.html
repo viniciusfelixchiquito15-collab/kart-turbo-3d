@@ -6965,6 +6965,50 @@ function cxAbrirTela(){CX_ABERTO=true;CX_RES=null;cxUI()}
 var _bindMenuCx=bindMenu;
 bindMenu=function(){_bindMenuCx();var ref=document.getElementById('onlM')||document.getElementById('jogar');if(ref&&!document.getElementById('cxM')){var b=document.createElement('button');b.className='it';b.id='cxM';ref.parentNode.insertBefore(b,ref.nextSibling)}
  var m=document.getElementById('cxM');if(m){var n=cxTotal();m.textContent='Caixas'+(n?' 🎁 '+n:'');m.onclick=function(){cxAbrirTela()}}};
+/* ===== RANKING ONLINE (Supabase) =====
+   Pontos so por corrida ONLINE com 2+ jogadores. O servidor calcula os pontos. */
+var RK_URL='https://hdzgtwlsycfpftvfbxnd.supabase.co',RK_KEY='sb_publishable_LnU_Ui54fvbfr3KtvcaCaA_h-lkMta1';
+var RK_ABERTO=false,RK_DADOS=null,RK_ERRO='',RK_CARREGANDO=false;
+function rkId(){var i='';try{i=localStorage.getItem('kartTurboRankId')||''}catch(e){}
+ if(i.length<8){i='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,8);try{localStorage.setItem('kartTurboRankId',i)}catch(e){}}return i}
+function rkNome(){var n='';try{n=(ONL&&(ONL.nomes&&ONL.nomes[ONL.slot]||ONL.nome))||''}catch(e){}
+ if(!n)try{n=localStorage.getItem('kartTurboRankNome')||''}catch(e){}
+ return String(n||'Piloto').slice(0,14)}
+function rkFetch(path,opt){opt=opt||{};var h={'apikey':RK_KEY,'Content-Type':'application/json'};
+ return fetch(RK_URL+path,{method:opt.method||'GET',headers:h,body:opt.body}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j&&j.message)||('erro '+r.status));return j})})}
+function rkDivisao(p){return p>=1000?['Lendário','👑']:p>=600?['Platina','💎']:p>=300?['Ouro','🥇']:p>=100?['Prata','🥈']:['Bronze','🥉']}
+function rkEnviar(pos,n){return rkFetch('/rest/v1/rpc/registrar_resultado',{method:'POST',body:JSON.stringify({p_id:rkId(),p_nome:rkNome(),p_pos:pos,p_n:n})})}
+function rkFim(){try{
+ if(typeof ONL==='undefined'||!ONL.corrida)return;var me=karts[0];if(!me)return;
+ var hum=[];karts.forEach(function(k,q){var s=ONL.map&&ONL.map[q];if(q===0||(ONL.ocupado&&ONL.ocupado[s]&&k.net))hum.push(k)});
+ var n=hum.length;if(n<2)return;var pos=1;hum.forEach(function(k){if(k!==me&&k.prog>me.prog)pos++});
+ rkEnviar(pos,n).then(function(r){if(r&&r.ok){var g=r.ganho;if(typeof cxToast==='function')cxToast('🏆 Ranking: <b>'+(g>=0?'+':'')+g+' pontos</b>')}}).catch(function(){})
+}catch(e){}}
+var _chkRk=checaFim;
+checaFim=function(k){var a=state;_chkRk(k);if(a==='race'&&state==='finish')rkFim()};
+function rkCarregar(){RK_CARREGANDO=true;RK_ERRO='';rkUI();
+ Promise.all([
+  rkFetch('/rest/v1/ranking?select=id,nome,pontos,vitorias,corridas&order=pontos.desc,vitorias.desc&limit=100')
+ ]).then(function(a){RK_DADOS=a[0];RK_CARREGANDO=false;rkUI()}).catch(function(e){RK_CARREGANDO=false;RK_ERRO=String(e&&e.message||e);rkUI()})}
+function rkEsc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+(function(){var st=document.createElement('style');st.textContent='#rkT{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);font-family:system-ui,Arial;color:#fff}#rkT.on{display:flex}#rkT .rk{width:min(94vw,480px);max-height:92vh;overflow:auto;padding:16px;border-radius:16px;background:#0c1630;border:2px solid #ffd23f}#rkT h2{margin:0 0 4px;text-align:center}#rkT .lin{display:flex;gap:8px;align-items:center;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.06);margin:4px 0;font-size:15px}#rkT .lin.eu{background:rgba(255,210,63,.22);border:1px solid #ffd23f}#rkT .lin b.p{width:2.2em;text-align:center}#rkT .lin .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rkT .lin small{color:#9db0d6}#rkT button{width:100%;margin:8px 0 0;padding:13px;border-radius:12px;border:0;font:800 16px system-ui;background:#1f9d55;color:#fff;cursor:pointer}#rkT small.i{display:block;text-align:center;color:#9db0d6;margin:4px 0}';document.head.appendChild(st);
+ var p=document.createElement('div');p.id='rkT';p.innerHTML='<div class="rk" id="rkCx"></div>';document.body.appendChild(p);
+ ['pointerdown','keydown','keyup'].forEach(function(t){p.addEventListener(t,function(e){e.stopPropagation()})})})();
+function rkUI(){var p=document.getElementById('rkT'),c=document.getElementById('rkCx');if(!p||!c)return;p.className=RK_ABERTO?'on':'';if(!RK_ABERTO)return;
+ var h='<h2>🏆 Ranking online</h2><small class="i">Ganhe pontos vencendo corridas online · 1º +20 · 2º +8 · 3º −3 · 4º −8</small>';
+ if(RK_CARREGANDO)h+='<small class="i">Carregando…</small>';
+ else if(RK_ERRO)h+='<small class="i" style="color:#ff9a9a">Sem conexão com o ranking agora ('+rkEsc(RK_ERRO)+')</small>';
+ else if(RK_DADOS){var eu=rkId(),idx=-1;RK_DADOS.forEach(function(r,i){if(r.id===eu)idx=i});
+  if(!RK_DADOS.length)h+='<small class="i">Ninguém no ranking ainda. Seja o primeiro: jogue online com um amigo!</small>';
+  RK_DADOS.slice(0,10).forEach(function(r,i){var d=rkDivisao(r.pontos);h+='<div class="lin'+(r.id===eu?' eu':'')+'"><b class="p">'+(i<3?['🥇','🥈','🥉'][i]:(i+1)+'º')+'</b><span class="nm">'+rkEsc(r.nome)+'</span><small>'+d[1]+' '+d[0]+'</small><b>'+r.pontos+'</b></div>'});
+  if(idx>=10){var r=RK_DADOS[idx],d=rkDivisao(r.pontos);h+='<div class="lin eu"><b class="p">'+(idx+1)+'º</b><span class="nm">'+rkEsc(r.nome)+' (você)</span><small>'+d[1]+' '+d[0]+'</small><b>'+r.pontos+'</b></div>'}
+  else if(idx<0)h+='<small class="i">Você ainda não tem pontos. Jogue uma corrida online!</small>'}
+ h+='<button id="rkX">FECHAR</button>';c.innerHTML=h;document.getElementById('rkX').onclick=function(){RK_ABERTO=false;rkUI();try{showMenu()}catch(e){}}}
+function rkAbrir(){RK_ABERTO=true;RK_DADOS=null;rkUI();rkCarregar()}
+var _bindMenuRk=bindMenu;
+bindMenu=function(){_bindMenuRk();var ref=document.getElementById('cxM')||document.getElementById('onlM')||document.getElementById('jogar');
+ if(ref&&!document.getElementById('rkM')){var b=document.createElement('button');b.className='it';b.id='rkM';ref.parentNode.insertBefore(b,ref.nextSibling)}
+ var m=document.getElementById('rkM');if(m){m.textContent='Ranking 🏆';m.onclick=function(){rkAbrir()}}};
 /* =====================================================================
    GRAF_LUZ · acabamento de luz e cor do cenario (fase final)
    O jogo ja tem ceu com ciclo de hora, nuvens, bloom, vinheta, raios de sol e
