@@ -5203,7 +5203,7 @@ function oficinaPasso(){if(!CARG)return;construirOficina();var dt=Math.min(.05,M
 function oficinaServico(){OFFAISCA=1.1;for(var q=0;q<5;q++){burst(.07,.22,1800+Math.random()*900,'bandpass',900,q*.15);tone(180+q*25,.07,'square',.05,null,q*.15)}tone(1320,.2,'triangle',.12,1760,.85)}
 
 /* ---------- as telas da oficina ---------- */
-var ABAS_OF=[['carros','<path d="M3 16v-4l2.5-5h13L21 12v4h-2.2M5.200 16H3M9 16h6M4 12h16"/><circle cx="7" cy="16.500" r="2"/><circle cx="17" cy="16.500" r="2"/>','Carros'],
+var ABAS_OF=[['carros','<path d="M3 16v-4l2.5-5h13L21 12v4h-2.2M5.200 16H3M9 16h6M4 12h16"/><circle cx="7" cy="16.500" r="2"/><circle cx="17" cy="16.500" r="2"/>','Concessionária'],
  ['motor','<path d="M7 9h9l3 3h2v6h-2l-2 2H8l-3-3H3v-6h2zM9 9V5h6v4M8 5h8M5 11v6"/>','Motor'],
  ['rodas','<circle cx="12" cy="12" r="9.500"/><circle cx="12" cy="12" r="5.500"/><circle cx="12" cy="12" r="1.500"/><path d="M12 6.500v4M17.200 10.300l-3.800 1.200M15.200 16.400l-2.300-3.200M8.800 16.400l2.300-3.200M6.800 10.300l3.800 1.200"/>','Pneus e rodas'],
  ['freios','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M15.500 3.800a9 9 0 0 1 5 6.200l-4.600 1a4.500 4.500 0 0 0-2.400-3z" fill="currentColor"/><path d="M7 12h.1M12 17h.1M8.500 15.500h.1M8.500 8.500h.1"/>','Freios'],
@@ -5244,14 +5244,14 @@ function blocoCarros(v){var meu=SV.tem.indexOf(v.id)>=0,sec=(v.secreto||v.premio
 function gastoEm(id){var t=0;ATR.forEach(function(a){for(var q=0;q<nivelUp(id,a[0]);q++)t+=precoPeca(ATR_CHAVE[a[0]],q+1)||0});return Math.max(0,t-((SV&&SV.desc&&SV.desc[id])||0))}
 function telaGaragem(aba,tipo,id){var novo=!CARG;if(novo){CARG={aba:'carros',tipo:SV.ativo[P.carro]?P.carro:'kart',id:null,confirma:'',chave:'',foco:'geral'};oficinaEntrar()}
  var mudou=false;if(aba){if(aba==='melhorias')aba='motor';if(aba==='visual')aba='pintura';mudou=aba!==CARG.aba;if(mudou)CARG.confirma='';CARG.aba=aba}
- if(tipo){CARG.tipo=tipo==='buggy'?'buggy':'kart';CARG.id=null;CARG.confirma=''}if(id){CARG.id=id;CARG.tipo=acha(VEICULOS,id).tipo;CARG.confirma=''}
+ if(tipo){CARG.tipo=tipo;CARG.id=null;CARG.confirma=''}if(id){CARG.id=id;CARG.tipo=acha(VEICULOS,id).tipo;CARG.confirma=''}
  if(!CARG.id||!acha(VEICULOS,CARG.id))CARG.id=SV.ativo[CARG.tipo]||SV.ativo.kart;
  var v=acha(VEICULOS,CARG.id),meu=SV.tem.indexOf(v.id)>=0;
  if(CARG.aba!=='carros'&&!meu){CARG.id=SV.ativo[CARG.tipo];v=acha(VEICULOS,CARG.id);meu=true}
  CARG.foco={carros:'carros',motor:'motor',rodas:'rodas',freios:'freios',direcao:'direcao',nitro:'nitro',carroceria:'aero',pintura:'pintura'}[CARG.aba];
  mostrarRivais(false);if(novo){mostrarCarro(v.id);CARG.chave=''}
  var h=cabecalho('garagem')+'<div class="abasof">'+ABAS_OF.map(function(a){return bot('ofAba',a[0],'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+a[1]+'</svg><span>'+a[2]+'</span>','abaof'+(CARG.aba===a[0]?' ligado':''),' data-foco="'+({rodas:'rodas',carroceria:'aero'}[a[0]]||a[0])+'"')}).join('')+'</div>';
- if(CARG.aba!=='carros'&&CARG.aba!=='nitro')h+='<div class="tipos">'+['kart','buggy'].map(function(t){var x=veiculoDe(t);return bot('tipo',t,x.n,'tipo'+(t===v.tipo?' ligado':''),' data-foco="geral"')}).join('')+'</div>';
+ if(CARG.aba!=='carros'&&CARG.aba!=='nitro')h+='<div class="tipos">'+lojaTipos().map(function(t){var x=veiculoDe(t);return bot('tipo',t,x.n,'tipo'+(t===v.tipo?' ligado':''),' data-foco="geral"')}).join('')+'</div>';
  h+='<div class="crolo">'+cupomBarra();
  if(CARG.aba==='carros')h+=blocoCarros(v);
  else if(CARG.aba==='motor')h+=blocoDesempenho('motor',v,'motor')+blocoDesempenho('turbo',v,'turbo');
@@ -6791,6 +6791,98 @@ function onlSair(){ONL.corrida=false;onlFechar();ONL.msg='';try{showMenu()}catch
 // entrada ONLINE na lista do menu principal (PC e celular)
 var _bindMenuOn=bindMenu;
 bindMenu=function(){_bindMenuOn();var j=document.getElementById('jogar');if(j&&!document.getElementById('onlM')){var b=document.createElement('button');b.className='it';b.id='onlM';b.textContent='Online';j.parentNode.insertBefore(b,j.nextSibling)}var o=document.getElementById('onlM');if(o)o.onclick=function(){onlAbrir()}};
+/* ===== CONCESSIONÁRIA: carros por categoria, com foto, preço justo e liberação por temporada ===== */
+(function(){
+ // carros novos (mesmos modelos 3D base, cores e atributos próprios). cat:'drift' = karts feitos para derrapar
+ var NOVOS=[
+  {id:'rajada',tipo:'kart',n:'Kart Rajada',d:'Leve e nervoso. Muita saída de curva por pouco dinheiro.',preco:1100,kit:1,cor:'vermelho',a:{vel:.97,ace:1.05,ade:.98,fre:1,con:1}},
+  {id:'sabre',tipo:'kart',temp:2,n:'Kart Sabre',d:'Equilibrado e firme. Um kart de quem já tem estrada.',preco:2100,kit:2,cor:'preto',a:{vel:1.04,ace:1.03,ade:1.02,fre:1.01,con:1.02}},
+  {id:'cobra',tipo:'kart',temp:3,n:'Kart Cobra',d:'Bote rápido e traseira presa no chão.',preco:2900,kit:3,cor:'verde',a:{vel:1.06,ace:1.05,ade:1.05,fre:1.03,con:1.04}},
+  {id:'prata',tipo:'kart',temp:5,n:'Kart Cometa Prata',d:'O kart mais refinado da concessionária.',preco:4600,kit:4,cor:'branco',a:{vel:1.085,ace:1.1,ade:1.1,fre:1.07,con:1.08}},
+  {id:'serpente',tipo:'kart',cat:'drift',n:'Drift Serpente',d:'Solto de traseira de propósito. Ótimo para aprender a derrapar.',preco:1300,kit:2,cor:'verde',a:{vel:.96,ace:1,ade:.93,fre:1,con:1.06}},
+  {id:'ninja',tipo:'kart',cat:'drift',temp:2,n:'Drift Ninja',d:'Entra de lado e sai colado. Pontos de drift sobem rápido.',preco:2300,kit:3,cor:'preto',a:{vel:1.02,ace:1.03,ade:.97,fre:1.02,con:1.08}},
+  {id:'neon',tipo:'kart',cat:'drift',temp:3,n:'Drift Neon',d:'Controle fino na derrapada longa.',preco:3200,kit:1,cor:'roxo',a:{vel:1.05,ace:1.05,ade:1,fre:1.03,con:1.1}},
+  {id:'rei',tipo:'kart',cat:'drift',temp:4,n:'Drift Rei',d:'O rei da derrapada: velocidade e controle juntos.',preco:4300,kit:4,cor:'vermelho',a:{vel:1.07,ace:1.07,ade:1.03,fre:1.05,con:1.12}},
+  {id:'duna',tipo:'buggy',n:'Buggy Duna',d:'Gaiola alta, ótimo em terra e lama.',preco:1200,kit:5,cor:'amarelo',a:{vel:.97,ace:1,ade:1.01,fre:.98,con:1}},
+  {id:'cacador',tipo:'buggy',temp:3,n:'Buggy Caçador',d:'Suspensão longa e pegada forte.',preco:2800,kit:5,cor:'verde',a:{vel:1.06,ace:1.04,ade:1.06,fre:1.03,con:1.04}},
+  {id:'colosso',tipo:'buggy',temp:5,n:'Buggy Colosso',d:'O buggy mais forte que existe.',preco:4400,kit:5,cor:'preto',a:{vel:1.085,ace:1.08,ade:1.1,fre:1.06,con:1.07}},
+  {id:'raposa',tipo:'rally',temp:2,n:'Rally Raposa',d:'Esperta na terra: segura mais do que corre.',preco:2200,kit:0,cor:'amarelo',a:{vel:1.06,ace:1.02,ade:1.04,fre:1.01,con:1.02}},
+  {id:'tempestade',tipo:'rally',temp:4,n:'Rally Tempestade',d:'Rally de elite, forte em qualquer piso.',preco:3600,kit:0,cor:'roxo',a:{vel:1.08,ace:1.06,ade:1.08,fre:1.04,con:1.05}},
+  {id:'bala',tipo:'dragster',temp:3,n:'Dragster Bala',d:'Reta curta, largada longa.',preco:2000,kit:0,cor:'vermelho',a:{vel:1.06,ace:1.06,ade:.97,fre:.98,con:.97}},
+  {id:'raio',tipo:'dragster',temp:5,n:'Dragster Raio',d:'A largada mais cara da concessionária.',preco:4200,kit:0,cor:'branco',a:{vel:1.09,ace:1.1,ade:.99,fre:1,con:.98}},
+  {id:'sombrae',tipo:'esportivo',temp:3,n:'Esportivo Sombra',d:'Discreto, firme e rápido de reta.',preco:3000,kit:0,cor:'preto',a:{vel:1.07,ace:1.05,ade:1.07,fre:1.03,con:1.04}},
+  {id:'solar',tipo:'esportivo',temp:5,n:'Esportivo Solar',d:'Topo de linha: força e aderência de sobra.',preco:4800,kit:0,cor:'amarelo',a:{vel:1.09,ace:1.1,ade:1.1,fre:1.07,con:1.07}}
+ ];
+ NOVOS.forEach(function(n){if(!acha(VEICULOS,n.id))VEICULOS.push(n)});
+ // cor de fábrica: quem não pintou o carro vê a cor própria dele
+ var _visualDe=visualDe;
+ visualDe=function(id){var o=_visualDe(id),v=acha(VEICULOS,id),s=(SV&&SV.visual&&SV.visual[id])||{};if(v&&v.cor&&!s.p&&acha(PINTURAS,v.cor))o.p=v.cor;return o};
+ // rivais: a força deles segue o dinheiro que ganham, e bem menos o seu carro
+ RIV_RITMO=.005;
+ refRival=function(){var eu=karts[0].cap?karts[0].cap.n:0,rec=NEC[CAR.id]?NEC[CAR.id].kmh/3:eu;return Math.max(rec-2,rec+(eu-rec)*.35)};
+})();
+var LOJA_CATS=[['kart','Kart'],['drift','Drift'],['buggy','Buggy'],['rally','Rally'],['esportivo','Esportivo'],['dragster','Arrancada']];
+var LOJA_FOTO={};
+function lojaCat(x){return x.cat||x.tipo}
+function lojaTipos(){return ['kart','buggy','rally','esportivo','dragster'].filter(function(t){return SV.tem.some(function(id){var v=acha(VEICULOS,id);return v&&v.tipo===t})})}
+function lojaLista(cat){return VEICULOS.filter(function(x){return lojaCat(x)===cat&&(SV.tem.indexOf(x.id)>=0||x.premio||x.secreto||x.preco>0)})}
+function lojaFoto(id){
+ if(LOJA_FOTO[id]!==undefined)return LOJA_FOTO[id];
+ var url='';
+ try{
+  var v=acha(VEICULOS,id),W=240,H=150,m=buildKart(cfgDe(id),v.tipo),sc=new THREE.Scene();
+  sc.background=new THREE.Color(0x182036);
+  sc.add(new THREE.HemisphereLight(0xdfe8ff,0x303848,1.5));
+  var dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(6,9,7);sc.add(dl);
+  var chao=new THREE.Mesh(new THREE.CircleGeometry(7,40),new THREE.MeshBasicMaterial({color:0x242d48}));chao.rotation.x=-Math.PI/2;chao.position.y=.01;sc.add(chao);
+  if(m.sombra)m.sombra.visible=false;
+  m.g.position.set(0,0,0);if(m.pv)m.pv.rotation.y=0;sc.add(m.g);
+  var cam=new THREE.PerspectiveCamera(30,W/H,.1,80);cam.position.set(5.4,2.6,7.4);cam.lookAt(0,.75,0);
+  var rt=new THREE.WebGLRenderTarget(W,H);if(THREE.sRGBEncoding)rt.texture.encoding=THREE.sRGBEncoding;
+  var old=renderer.getRenderTarget(),oa=renderer.autoClear;
+  renderer.setRenderTarget(rt);renderer.autoClear=true;renderer.render(sc,cam);
+  var px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(rt,0,0,W,H,px);
+  renderer.setRenderTarget(old);renderer.autoClear=oa;rt.dispose();
+  var soma=0;for(var i=0;i<px.length;i+=64)soma+=px[i]+px[i+1]+px[i+2];
+  if(soma>200){
+   var cv=document.createElement('canvas');cv.width=W;cv.height=H;var cx=cv.getContext('2d'),im=cx.createImageData(W,H);
+   for(var y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);
+   cx.putImageData(im,0,0);url=cv.toDataURL('image/jpeg',.85)}
+  sc.remove(m.g);
+ }catch(e){url=''}
+ LOJA_FOTO[id]=url;return url}
+function lojaImg(id,cls){var u=lojaFoto(id);return '<span class="lfoto">'+(u?'<img src="'+u+'" alt="">':'<span class="lsem">🏎️</span>')+'</span>'}
+function lojaEstado(x,tem){
+ if(tem)return SV.ativo[x.tipo]===x.id?'✔ em uso':'na garagem';
+ if(x.secreto||x.premio)return '🔒 Secreto';
+ var t=x.temp||1;if(!temporadaAberta(SV,t))return '🔒 Temporada '+(t-1);
+ if(x.nivel&&nivelDe(SV.xp).n<x.nivel)return '🔒 Nível '+x.nivel;
+ return '🪙 '+milhar(x.preco)}
+function blocoCarrosLoja(v){
+ var cat=CARG.cat||lojaCat(v),meu=SV.tem.indexOf(v.id)>=0,sec=(v.secreto||v.premio)&&!meu,h='<div class="painel lojap"><h3>CONCESSIONÁRIA</h3><div class="lchips">';
+ LOJA_CATS.forEach(function(c){h+=bot('catLoja',c[0],c[1],'lchip'+(c[0]===cat?' ligado':''),' data-foco="carros"')});
+ h+='</div><div class="lgrid">';
+ lojaLista(cat).forEach(function(x){var tem=SV.tem.indexOf(x.id)>=0,s=(x.secreto||x.premio)&&!tem,trav=!tem&&!s&&(!temporadaAberta(SV,x.temp||1)||(x.nivel&&nivelDe(SV.xp).n<x.nivel));
+  h+=bot('carro',x.id,lojaImg(x.id)+'<b>'+(s?(x.premio?'🏁 Prêmio do chefão':'??? Secreto'):x.n)+'</b><small>'+lojaEstado(x,tem)+'</small>','lcard'+(x.id===v.id?' ligado':'')+(s?' sec':'')+(trav?' trav':''),' data-foco="carros"')});
+ h+='</div></div><div class="painel"><h3>'+(sec?'???':v.n.toUpperCase())+'</h3>'+(sec?'':'<p class="nota">Categoria: <b>'+(LOJA_CATS.filter(function(c){return c[0]===lojaCat(v)})[0]||['',''])[1]+'</b></p>')+'<p>'+(sec?'Para liberar: '+(v.premio||v.secreto)+'.':v.d)+'</p>';
+ if(!(sec&&v.secreto))h+='<p class="ganho">Velocidade: <b>'+Math.round(kmhDe(v))+' km/h</b></p>'+barrasAtributos(atributos(SV.ativo[v.tipo]),atributos(v.id));
+ if(meu){h+=SV.ativo[v.tipo]===v.id?'<p class="ok">✔ Este é o seu '+v.tipo+' nas corridas.</p>':bot('usar',v.id,'USAR ESTE','cb grande',' data-foco="carros"');
+  h+=podeVender(v.id)?bot('vender',v.id,CARG.confirma==='venda'+v.id?'APERTE DE NOVO PARA VENDER':'VENDER · 🪙 '+milhar(precoVenda(v.id)),'cb perigo2',' data-foco="carros"')+'<p class="nota">'+(v.premio||v.secreto?'Carro de prêmio vendido não volta.':'As melhorias vão junto com o carro.')+'</p>':'<p class="nota">Você não pode vender o seu único '+v.tipo+'.</p>'}
+ else if(!sec){var t=v.temp||1;
+  if(!temporadaAberta(SV,t))h+='<p class="trava">🔒 Vença a Temporada '+(t-1)+' para liberar este carro.</p>';
+  else if(v.nivel&&nivelDe(SV.xp).n<v.nivel)h+='<p class="trava">🔒 Chegue ao nível '+v.nivel+' para comprar.</p>';
+  else h+=bot('comprar',v.id,CARG.confirma===v.id?'APERTE DE NOVO PARA COMPRAR':'COMPRAR · 🪙 '+milhar(v.preco),'cb grande'+(SV.dinheiro<v.preco?' caro':''),' data-foco="carros"')}
+ return h+'</div>'}
+(function(){
+ var st=document.createElement('style');
+ st.textContent='.lchips{display:flex;flex-wrap:wrap;gap:.35em;margin:.3em 0 .6em}.lchip{padding:.4em .85em;border-radius:2em;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-weight:700;cursor:pointer}.lchip.ligado{background:#1f6feb;border-color:#6fa8ff}.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr));gap:.5em}.lcard{display:flex;flex-direction:column;gap:.2em;padding:.35em;text-align:left;border-radius:.7em;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font:inherit;cursor:pointer}.lcard.ligado{border-color:#ffd23f;box-shadow:0 0 0 2px rgba(255,210,63,.4)}.lcard .lfoto{display:block;aspect-ratio:240/150;border-radius:.5em;overflow:hidden;background:#182036;text-align:center}.lcard img{width:100%;height:100%;object-fit:cover;display:block}.lcard .lsem{font-size:2.4em;line-height:2.2}.lcard small{opacity:.85}.lcard.trav img{opacity:.45;filter:grayscale(.7)}.lcard.sec img{filter:brightness(0)}';
+ document.head.appendChild(st);
+ // seletor de categoria: mostra o carro que você usa nela (ou o primeiro da lista)
+ ACOES.catLoja=function(c){if(!CARG)return;CARG.cat=c;CARG.confirma='';var l=lojaLista(c),ativo=l.filter(function(x){return SV.ativo[x.tipo]===x.id&&SV.tem.indexOf(x.id)>=0})[0]||l.filter(function(x){return SV.tem.indexOf(x.id)>=0})[0]||l[0];if(ativo)telaGaragem(null,null,ativo.id);else telaGaragem()};
+ var antes=ACOES.carro;ACOES.carro=function(v,b){var x=acha(VEICULOS,v);if(x&&CARG)CARG.cat=lojaCat(x);return antes(v,b)};
+})();
+
+blocoCarros=function(v){try{return blocoCarrosLoja(v)}catch(e){return '<div class="painel"><h3>CONCESSIONÁRIA</h3><p class="trava">Erro: '+String(e&&e.message||e)+'</p></div>'}};
 /* =====================================================================
    GRAF_LUZ · acabamento de luz e cor do cenario (fase final)
    O jogo ja tem ceu com ciclo de hora, nuvens, bloom, vinheta, raios de sol e
