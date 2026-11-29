@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kart Turbo 3D – Corrida 3D no celular e no PC</title>
+<style>
+:root{--r:#ff3b30;--y:#ffd60a;--bg:#0b0d17;--c:#161a2b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:#fff;line-height:1.45}
+.w{max-width:560px;margin:auto;padding:18px}
+.hero{text-align:center;padding:34px 12px 10px;background:radial-gradient(circle at 50% 0,#3a1020,transparent 70%)}
+h1{font-size:2.3rem;margin:0;letter-spacing:1px}h1 span{color:var(--y)}
+.sub{opacity:.85;margin:8px 0 18px}
+.shots{display:flex;gap:10px;overflow-x:auto;padding:6px 0;scroll-snap-type:x mandatory}
+.shots img,.ph{flex:0 0 78%;aspect-ratio:16/9;border-radius:14px;background:var(--c);object-fit:cover;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;opacity:.9}
+ul{list-style:none;padding:0}li{background:var(--c);margin:8px 0;padding:12px 14px;border-radius:12px}
+.box{background:var(--c);border-radius:16px;padding:18px;text-align:center;margin:16px 0}
+.preco{font-size:2.4rem;color:var(--y);font-weight:800}
+.btn{display:block;width:100%;padding:15px;border:0;border-radius:12px;font-size:1.05rem;font-weight:700;margin:10px 0;text-decoration:none;color:#fff;background:var(--r);cursor:pointer}
+.btn.v{background:#25d366;color:#04230f}.btn.o{background:#2a3050}
+#qr{width:220px;height:220px;background:#fff;border-radius:12px;margin:10px auto;display:flex;align-items:center;justify-content:center;color:#333;font-size:.85rem}
+#qr img{width:100%;height:100%;border-radius:12px}
+.pix{word-break:break-all;font-size:.75rem;opacity:.75;background:#0b0d17;padding:8px;border-radius:8px}
+small{opacity:.65}
+</style></head><body>
+<div class="hero"><h1>KART <span>TURBO</span> 3D</h1>
+<p class="sub">Corrida 3D de verdade no celular e no PC. Carreira, online e ranking.</p></div>
+<div class="w">
+<div class="shots" id="shots"><div class="ph">Imagens do jogo em breve</div></div>
+<ul>
+<li>🏁 Modo carreira: funciona sem internet</li>
+<li>🌐 Corrida online com amigos (até 4 por sala)</li>
+<li>🏆 Ranking, loja de carros e garagem</li>
+<li>📱 Um pagamento só: celular + PC</li>
+</ul>
+<div class="box">
+<div class="preco" id="preco">R$ 9,90</div>
+<small>Pagamento único via Pix</small>
+<div id="qr">QR Code do Pix</div>
+<div class="pix" id="pixtxt">Pix copia e cola aparece aqui</div>
+<button class="btn o" onclick="copiar()">Copiar código Pix</button>
+<a class="btn v" id="zap" href="#">Já paguei — enviar comprovante</a>
+<small>Depois de conferir o Pix, você recebe o link do jogo e o código de ativação pelo WhatsApp.</small>
+</div>
+<p style="text-align:center"><small>© Kart Turbo 3D</small></p>
+</div>
+<script>
+// ===== CONFIGURAÇÃO (edite aqui) =====
+var CFG={
+ whats:"5547997206340",            // seu WhatsApp com 55 + DDD
+ pix:"00020101021226620014BR.GOV.BCB.PIX0114+55479972063400222Pagamento vinicius-fel52040000530398654049.905802BR5923VINICIUS FELIX CHIQUITO6009PARANAVAI62290525QRCCYLCMDGW7wQTUDd8cT4v5S6304865A",
+ qr:"qr.png",                    // imagem do QR Code na mesma pasta
+ preco:"R$ 9,90",
+ prints:[]                       // ex.: ["p1.jpg","p2.jpg"]
+};
+document.getElementById('preco').textContent=CFG.preco;
+document.getElementById('pixtxt').textContent=CFG.pix;
+var q=new Image();q.onload=function(){var d=document.getElementById('qr');d.innerHTML='';d.appendChild(q)};q.src=CFG.qr;
+document.getElementById('zap').href="https://wa.me/"+CFG.whats+"?text="+encodeURIComponent("Olá! Paguei o Kart Turbo 3D ("+CFG.preco+"). Segue o comprovante:");
+if(CFG.prints.length){var s=document.getElementById('shots');s.innerHTML='';CFG.prints.forEach(function(p){var i=new Image();i.src=p;s.appendChild(i)})}
+function copiar(){var t=CFG.pix;if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){alert('Código copiado!')})}else{prompt('Copie:',t)}}
+</script></body></html>
