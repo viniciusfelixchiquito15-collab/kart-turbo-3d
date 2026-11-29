@@ -10,7 +10,7 @@
 h1{font-size:2.3rem;margin:0;letter-spacing:1px}h1 span{color:var(--y)}
 .sub{opacity:.85;margin:8px 0 18px}
 .shots{display:flex;gap:10px;overflow-x:auto;padding:6px 0;scroll-snap-type:x mandatory}
-.shots img,.ph{flex:0 0 78%;aspect-ratio:16/9;border-radius:14px;background:var(--c);object-fit:cover;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;opacity:.9}
+.shots img,.ph{flex:0 0 78%;aspect-ratio:4/3;border-radius:14px;background:var(--c);object-fit:cover;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;opacity:.9}
 ul{list-style:none;padding:0}li{background:var(--c);margin:8px 0;padding:12px 14px;border-radius:12px}
 .box{background:var(--c);border-radius:16px;padding:18px;text-align:center;margin:16px 0}
 .preco{font-size:2.4rem;color:var(--y);font-weight:800}
@@ -25,6 +25,7 @@ small{opacity:.65}
 <p class="sub">Corrida 3D de verdade no celular e no PC. Carreira, online e ranking.</p></div>
 <div class="w">
 <div class="shots" id="shots"><div class="ph">Imagens do jogo em breve</div></div>
+<video src="trailer_horizontal.mp4" controls playsinline preload="metadata" poster="n01.jpg" style="width:100%;border-radius:14px;margin:8px 0"></video>
 <ul>
 <li>🏁 Modo carreira: funciona sem internet</li>
 <li>🌐 Corrida online com amigos (até 4 por sala)</li>
@@ -49,7 +50,7 @@ var CFG={
  pix:"00020101021226620014BR.GOV.BCB.PIX0114+55479972063400222Pagamento vinicius-fel52040000530398654049.905802BR5923VINICIUS FELIX CHIQUITO6009PARANAVAI62290525QRCCYLCMDGW7wQTUDd8cT4v5S6304865A",
  qr:"qr.png",                    // imagem do QR Code na mesma pasta
  preco:"R$ 9,90",
- prints:[]                       // ex.: ["p1.jpg","p2.jpg"]
+ prints:["n01.jpg","n02.jpg","n03.jpg","n04.jpg","n05.jpg","n06.jpg","n07.jpg","n08.jpg","n09.jpg","n10.jpg"]                       // ex.: ["p1.jpg","p2.jpg"]
 };
 document.getElementById('preco').textContent=CFG.preco;
 document.getElementById('pixtxt').textContent=CFG.pix;
