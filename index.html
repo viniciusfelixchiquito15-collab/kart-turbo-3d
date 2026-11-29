@@ -3889,9 +3889,9 @@ function sabotagem(k,dt){var C=k.car,eu=karts[0];if(eu.fin||eu.fora||k.fin)retur
  k.D.briga=C.briga*(colado?1.9:atras?1.35:.9);k.D.reacao=C.reacao*(atras?.65:1);
  // nada de golpe baixo quando você está chegando numa rampa
  C.sab-=dt;if(C.sab>0||andamento()>.93||naZona(sDe(eu),150,30))return;C.sab=C.sabCada*(.75+Math.random()*.6);
- // de tempos em tempos a equipe do rival entrega um poder para usar contra você
+ // o rival só ataca com o poder que ele mesmo pegou numa caixa da pista (nada de poder de graça)
  var tipo=gap<-6&&gap>-110?(Math.random()<.65?'foguete':'pulso'):gap>4&&gap<60?'oleo':colado?'pulso':'';
- if(tipo&&!k.itens[tipo]){k.itens[tipo]=1;k.iaT=Math.min(k.iaT,.4+Math.random())}}
+ if(tipo&&k.itens[tipo]){k.iaT=Math.min(k.iaT,.4+Math.random())}}
 // arrancada: o rival acelera mais ou menos para chegar junto
 function carArrancada(k){var C=k.car,gap=(k.dist-karts[0].dist),base=por([.93,.972,.995],CAR.nivel)+.025*NEC[CAR.id].t+(C.boss?.018:0)+((CAR.ev.temp||1)-1)*.004,alvo=por([[-3,-9,-15][C.i],[2,-4,-10][C.i],[5,0,-6][C.i]],CAR.nivel);
  return base*(1+clamp((alvo-gap)*.006,-C.alivia*.6,C.puxa*.7))}
