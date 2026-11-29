@@ -6881,7 +6881,7 @@ function lojaFoto(id){
  LOJA_FOTO[id]=url;return url}
 function lojaImg(id,cls){var u=lojaFoto(id);return '<span class="lfoto">'+(u?'<img src="'+u+'" alt="">':'<span class="lsem">🏎️</span>')+'</span>'}
 function lojaEstado(x,tem){
- if(tem)return SV.ativo[x.tipo]===x.id?'✔ em uso':'na garagem';
+ if(tem)return (SV.ativo[x.tipo]||'')===x.id?'✔ em uso':'na garagem';
  if(x.secreto||x.premio)return '🔒 Secreto';
  var t=x.temp||1;if(!temporadaAberta(SV,t))return '🔒 Temporada '+(t-1);
  if(x.nivel&&nivelDe(SV.xp).n<x.nivel)return '🔒 Nível '+x.nivel;
@@ -6893,7 +6893,7 @@ function blocoCarrosLoja(v){
  lojaLista(cat).forEach(function(x){var tem=SV.tem.indexOf(x.id)>=0,s=(x.secreto||x.premio)&&!tem,trav=!tem&&!s&&(!temporadaAberta(SV,x.temp||1)||(x.nivel&&nivelDe(SV.xp).n<x.nivel));
   h+=bot('carro',x.id,lojaImg(x.id)+'<b>'+(s?(x.premio?'🏁 Prêmio do chefão':'??? Secreto'):x.n)+'</b><small>'+lojaEstado(x,tem)+'</small>','lcard'+(x.id===v.id?' ligado':'')+(s?' sec':'')+(trav?' trav':''),' data-foco="carros"')});
  h+='</div></div><div class="painel"><h3>'+(sec?'???':v.n.toUpperCase())+'</h3>'+(sec?'':'<p class="nota">Categoria: <b>'+(LOJA_CATS.filter(function(c){return c[0]===lojaCat(v)})[0]||['',''])[1]+'</b></p>')+'<p>'+(sec?'Para liberar: '+(v.premio||v.secreto)+'.':v.d)+'</p>';
- if(!(sec&&v.secreto))h+='<p class="ganho">Velocidade: <b>'+Math.round(kmhDe(v))+' km/h</b></p>'+barrasAtributos(atributos(SV.ativo[v.tipo]),atributos(v.id));
+ if(!(sec&&v.secreto))h+='<p class="ganho">Velocidade: <b>'+Math.round(kmhDe(v))+' km/h</b></p>'+barrasAtributos(atributos(veiculoDe(v.tipo).id),atributos(v.id));
  if(meu){h+=SV.ativo[v.tipo]===v.id?'<p class="ok">✔ Este é o seu '+v.tipo+' nas corridas.</p>':bot('usar',v.id,'USAR ESTE','cb grande',' data-foco="carros"');
   h+=podeVender(v.id)?bot('vender',v.id,CARG.confirma==='venda'+v.id?'APERTE DE NOVO PARA VENDER':'VENDER · 🪙 '+milhar(precoVenda(v.id)),'cb perigo2',' data-foco="carros"')+'<p class="nota">'+(v.premio||v.secreto?'Carro de prêmio vendido não volta.':'As melhorias vão junto com o carro.')+'</p>':'<p class="nota">Você não pode vender o seu único '+v.tipo+'.</p>'}
  else if(!sec){var t=v.temp||1;
