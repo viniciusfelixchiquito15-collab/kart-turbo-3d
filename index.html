@@ -3380,7 +3380,16 @@ function ouroM(){return noiteLuz(new THREE.MeshStandardMaterial({color:lin(0xe8b
  var PARTES=[[-.1,.39,0,.16,.78,.2,2],[.1,.39,0,.16,.78,.2,2],[0,1.08,0,.44,.62,.26,0],[-.265,1.16,0,.12,.38,.13,4],[.265,1.16,0,.12,.38,.13,4],[-.265,.915,0,.1,.11,.11,5],[.265,.915,0,.1,.11,.11,5],
   [0,1.52,0,.24,.26,.24,1],[0,1.68,-.02,.26,.1,.24,3],[-.055,1.56,.122,.035,.035,.02,7],[.055,1.56,.122,.035,.035,.02,7],[0,1.64,.17,.25,.03,.14,6]];
  function geoPartes(partes){var lista=[];partes.forEach(function(p){var g=new THREE.BoxGeometry(p[3],p[4],p[5]);g.translate(p[0],p[1],p[2]);var n=g.attributes.position.count,a=new Float32Array(n*3);for(var q=0;q<n;q++)a[q*3]=p[6]/10;g.setAttribute('color',new THREE.BufferAttribute(a,3));lista.push([g,new M4()])});return bake(lista)}
- var gPessoa=geoPartes(PARTES);
+  // torcida com formas arredondadas (pernas, tronco e bracos cilindricos, cabeca redonda) em poucos triangulos
+ function geoRedonda(partes){var lista=[];partes.forEach(function(p,i){if(i===9||i===10)return;var sx=p[3],sy=p[4],sz=p[5],cx=p[0],cy=p[1],cz=p[2],g;
+  if(i===0||i===1||i===3||i===4){g=new THREE.CylinderGeometry(sx*.5,sx*.42,sy,5);g.scale(1,1,sz/sx)}
+  else if(i===2){g=new THREE.CylinderGeometry(sx*.5,sx*.42,sy,6);g.scale(1,1,sz/sx)}
+  else if(i===5||i===6){g=new THREE.BoxGeometry(sx*.9,sy*.9,sz*.9)}
+  else if(i===7){g=new THREE.SphereGeometry(sx*.56,6,4);g.scale(1,sy/sx,sz/sx)}
+  else if(i===8){g=new THREE.SphereGeometry(sx*.6,6,3,0,Math.PI*2,0,Math.PI*.55);cy=1.56;cz=-.01}
+  else g=new THREE.BoxGeometry(sx,sy,sz);
+  g.translate(cx,cy,cz);var n=g.attributes.position.count,a=new Float32Array(n*3);for(var q=0;q<n;q++)a[q*3]=p[6]/10;g.setAttribute('color',new THREE.BufferAttribute(a,3));lista.push([g,new M4()])});return bake(lista)}
+ var gPessoa=geoRedonda(PARTES);
  var FL=[[.27,1.95,0,.035,1.9,.035,0]];
  var gBand=(function(){var lista=[];FL.forEach(function(p){var g=new THREE.BoxGeometry(p[3],p[4],p[5]);g.translate(p[0],p[1],p[2]);var n=g.attributes.position.count,a=new Float32Array(n*3);for(var q=0;q<n;q++)a[q*3]=p[6]/10;g.setAttribute('color',new THREE.BufferAttribute(a,3));lista.push([g,new M4()])});
   [[2.75,1],[2.45,2]].forEach(function(r){var g=new THREE.PlaneGeometry(1,.3,8,1);g.translate(.77,r[0],0);var n=g.attributes.position.count,a=new Float32Array(n*3);for(var q=0;q<n;q++)a[q*3]=r[1]/10;g.setAttribute('color',new THREE.BufferAttribute(a,3));lista.push([g,new M4()])});return bake(lista)})();
@@ -3437,8 +3446,8 @@ function ouroM(){return noiteLuz(new THREE.MeshStandardMaterial({color:lin(0xe8b
   var stride=DENS<.7?2:1,sp=.62*stride,keep=Math.min(1,DENS*stride),pl=[],flags=0;
   for(var k2=0;k2<R;k2++){var top2=(k2+1)*HH,xr2=(k2+.5)*DD;
    for(var z=-hl+.7+(k2%2)*sp*.5;z<hl-.5;z+=sp){if(Math.abs(Math.abs(z)-hl/3)<.8)continue;if(rng()>keep)continue;
-    var sec2=z<-hl/3?0:z>hl/3?1:2,team=sec2===0?A:B,rr=rng(),mode=rr<.5?0:rr<.74?1:rr<.94?2:3;if(mode===3){if(flags>=28)mode=2;else flags++}
-    var sh=sec2===2?CORES[Math.floor(rng()*CORES.length)]:(rng()<.7?team:(rng()<.5?0xffffff:CORES[Math.floor(rng()*CORES.length)]));
+    var sec2=z<-hl/3?0:z>hl/3?1:2,team=sec2===0?A:B,rr=rng(),mode=rr<.5?0:rr<.74?1:rr<.94?2:3;if(mode===3){if(flags>=44)mode=2;else flags++}
+    var sh=sec2===2?CORES[Math.floor(rng()*CORES.length)]:(rng()<.5?team:(rng()<.5?0xffffff:CORES[Math.floor(rng()*CORES.length)]));
     var cap=(sec2!==2&&rng()<.4)||rng()<.1,pelo=cap?(sec2===1?B:A):CABELO[Math.floor(rng()*CABELO.length)];if(cap&&sec2===2)pelo=CORES[Math.floor(rng()*CORES.length)];
     var crian=rng()<.07,esc2=(crian?.74:.93+rng()*.14);
     pl.push({x:xr2+(rng()-.5)*.3,y:top2,z:z+(rng()-.5)*.14,sh:sh,cap:cap?1:0,pelo:pelo,skin:Math.pow(rng(),1.5),mode:mode,ph:rng(),esc:esc2,yaw:-Math.PI/2+(rng()-.5)*.6,band:team})}}
@@ -6791,27 +6800,46 @@ function onlSair(){ONL.corrida=false;onlFechar();ONL.msg='';try{showMenu()}catch
 // entrada ONLINE na lista do menu principal (PC e celular)
 var _bindMenuOn=bindMenu;
 bindMenu=function(){_bindMenuOn();var j=document.getElementById('jogar');if(j&&!document.getElementById('onlM')){var b=document.createElement('button');b.className='it';b.id='onlM';b.textContent='Online';j.parentNode.insertBefore(b,j.nextSibling)}var o=document.getElementById('onlM');if(o)o.onclick=function(){onlAbrir()}};
+/* ---------- carrocerias novas (kits 6 a 11) para os carros da concessionária ---------- */
+var _pecasCarreira0=pecasCarreira;
+pecasCarreira=function(tp,cfg,add,m){_pecasCarreira0(tp,cfg,add,m);var k=cfg.kit;if(!(k>=6))return;
+ var sm=m.sm,ouro=sm(0xe3ac25,.38,.8,1.2),cor=m.paint2,cr=m.chrome,pr=m.carbon,luz=new THREE.MeshBasicMaterial({color:0xfff3b0}),verm=sm(0xd01820,.4,.2,1);
+ function par(f){f(-1);f(1)}
+ function barb(x,y,z,alt,comp,mat){add(new THREE.CylinderGeometry(0,1,1,4),mat,x,y+alt/2,z,.09,alt,comp,-.45,0,0)}
+ if(k===6){ // aerodinâmico: asa alta, divisor frontal e saias laterais
+  add(gBox,cor,0,2.5,-2.35,2.5,.08,.55,-.18,0,0);par(function(s){add(gBox,pr,s*1.27,2.3,-2.35,.07,.7,.6);add(gBox,pr,s*.6,1.7,-2.3,.07,1.5,.1);add(gBox,cor,s*1.05,.55,2.4,.5,.04,.35,0,0,-s*.2);add(gBox,pr,s*1.0,.25,0,.08,.15,2.2)});add(gBox,pr,0,.3,2.62,2.0,.05,.55)}
+ else if(k===7){ // escapamento duplo vertical, aerofólio baixo e arco de proteção
+  par(function(s){add(gCyl,cr,s*.5,1.3,-2.25,.16,1.0,.16);add(gCyl,pr,s*.5,1.82,-2.25,.12,.05,.12);add(gBox,pr,s*.65,1.4,-.9,.07,1.1,.07)});add(gBox,cor,0,1.55,-2.35,1.8,.06,.3);add(gBox,pr,0,1.95,-.9,1.3,.07,.07)}
+ else if(k===8){ // fora de estrada: barra de faróis, estepe e para-lamas de lama
+  add(gBox,pr,0,2.05,.2,1.7,.1,.14);for(var q=-1;q<=1;q+=2/3)add(gSph,luz,q*.6,2.05,.34,.14,.14,.1);
+  par(function(s){add(gBox,pr,s*.7,1.5,.2,.07,1.2,.07);add(gBox,pr,s*1.45,.4,-1.7,.05,.5,.4)});add(gCyl,pr,0,1.3,-2.3,.45,.18,.45,PI/2,0,0);add(gCyl,cr,0,1.3,-2.4,.22,.06,.22,PI/2,0,0)}
+ else if(k===9){ // drift: asa de pato, canards e escapamentos laterais
+  add(gBox,cor,0,1.65,-2.4,2.3,.07,.45,.05,0,0);par(function(s){add(gBox,pr,s*1.17,1.8,-2.4,.06,.4,.5);add(gCyl,cr,s*1.35,.5,.2,.1,1.7,.1,PI/2,0,0);add(gBox,pr,s*1.1,.5,2.45,.45,.04,.3,0,0,-s*.3)})}
+ else if(k===10){ // arrancada: paraquedas, barra de empinar e asa gigante
+  add(gCyl,verm,0,1.35,-2.6,.38,.85,.38,PI/2,0,0);add(gBox,cor,0,2.7,-2.5,2.7,.08,.6);add(gBox,pr,0,.5,-3.0,.08,.08,1.0);par(function(s){add(gBox,pr,s*.7,2.0,-2.45,.07,1.4,.1);add(gCyl,pr,s*.5,.3,-3.45,.14,.08,.14,0,0,PI/2)})}
+ else if(k===11){ // elite: aletas, lâminas e asa douradas
+  par(function(s){barb(s*.55,1.3,-1.4,1.5,.8,ouro);add(gBox,ouro,s*1.35,.75,.3,.06,.35,1.4)});add(gBox,ouro,0,2.4,-2.4,2.5,.07,.5);add(gBox,ouro,0,.32,2.6,2.0,.05,.4)}};
 /* ===== CONCESSIONÁRIA: carros por categoria, com foto, preço justo e liberação por temporada ===== */
 (function(){
  // carros novos (mesmos modelos 3D base, cores e atributos próprios). cat:'drift' = karts feitos para derrapar
  var NOVOS=[
-  {id:'rajada',tipo:'kart',n:'Kart Rajada',d:'Leve e nervoso. Muita saída de curva por pouco dinheiro.',preco:1100,kit:1,cor:'vermelho',a:{vel:.97,ace:1.05,ade:.98,fre:1,con:1}},
-  {id:'sabre',tipo:'kart',temp:2,n:'Kart Sabre',d:'Equilibrado e firme. Um kart de quem já tem estrada.',preco:2100,kit:2,cor:'preto',a:{vel:1.04,ace:1.03,ade:1.02,fre:1.01,con:1.02}},
-  {id:'cobra',tipo:'kart',temp:3,n:'Kart Cobra',d:'Bote rápido e traseira presa no chão.',preco:2900,kit:3,cor:'verde',a:{vel:1.06,ace:1.05,ade:1.05,fre:1.03,con:1.04}},
+  {id:'rajada',tipo:'kart',n:'Kart Rajada',d:'Leve e nervoso. Muita saída de curva por pouco dinheiro.',preco:1100,kit:6,cor:'vermelho',a:{vel:.97,ace:1.05,ade:.98,fre:1,con:1}},
+  {id:'sabre',tipo:'kart',temp:2,n:'Kart Sabre',d:'Equilibrado e firme. Um kart de quem já tem estrada.',preco:2100,kit:7,cor:'preto',a:{vel:1.04,ace:1.03,ade:1.02,fre:1.01,con:1.02}},
+  {id:'cobra',tipo:'kart',temp:3,n:'Kart Cobra',d:'Bote rápido e traseira presa no chão.',preco:2900,kit:11,cor:'verde',a:{vel:1.06,ace:1.05,ade:1.05,fre:1.03,con:1.04}},
   {id:'prata',tipo:'kart',temp:5,n:'Kart Cometa Prata',d:'O kart mais refinado da concessionária.',preco:4600,kit:4,cor:'branco',a:{vel:1.085,ace:1.1,ade:1.1,fre:1.07,con:1.08}},
-  {id:'serpente',tipo:'kart',cat:'drift',n:'Drift Serpente',d:'Solto de traseira de propósito. Ótimo para aprender a derrapar.',preco:1300,kit:2,cor:'verde',a:{vel:.96,ace:1,ade:.93,fre:1,con:1.06}},
-  {id:'ninja',tipo:'kart',cat:'drift',temp:2,n:'Drift Ninja',d:'Entra de lado e sai colado. Pontos de drift sobem rápido.',preco:2300,kit:3,cor:'preto',a:{vel:1.02,ace:1.03,ade:.97,fre:1.02,con:1.08}},
-  {id:'neon',tipo:'kart',cat:'drift',temp:3,n:'Drift Neon',d:'Controle fino na derrapada longa.',preco:3200,kit:1,cor:'roxo',a:{vel:1.05,ace:1.05,ade:1,fre:1.03,con:1.1}},
-  {id:'rei',tipo:'kart',cat:'drift',temp:4,n:'Drift Rei',d:'O rei da derrapada: velocidade e controle juntos.',preco:4300,kit:4,cor:'vermelho',a:{vel:1.07,ace:1.07,ade:1.03,fre:1.05,con:1.12}},
-  {id:'duna',tipo:'buggy',n:'Buggy Duna',d:'Gaiola alta, ótimo em terra e lama.',preco:1200,kit:5,cor:'amarelo',a:{vel:.97,ace:1,ade:1.01,fre:.98,con:1}},
-  {id:'cacador',tipo:'buggy',temp:3,n:'Buggy Caçador',d:'Suspensão longa e pegada forte.',preco:2800,kit:5,cor:'verde',a:{vel:1.06,ace:1.04,ade:1.06,fre:1.03,con:1.04}},
-  {id:'colosso',tipo:'buggy',temp:5,n:'Buggy Colosso',d:'O buggy mais forte que existe.',preco:4400,kit:5,cor:'preto',a:{vel:1.085,ace:1.08,ade:1.1,fre:1.06,con:1.07}},
-  {id:'raposa',tipo:'rally',temp:2,n:'Rally Raposa',d:'Esperta na terra: segura mais do que corre.',preco:2200,kit:0,cor:'amarelo',a:{vel:1.06,ace:1.02,ade:1.04,fre:1.01,con:1.02}},
-  {id:'tempestade',tipo:'rally',temp:4,n:'Rally Tempestade',d:'Rally de elite, forte em qualquer piso.',preco:3600,kit:0,cor:'roxo',a:{vel:1.08,ace:1.06,ade:1.08,fre:1.04,con:1.05}},
-  {id:'bala',tipo:'dragster',temp:3,n:'Dragster Bala',d:'Reta curta, largada longa.',preco:2000,kit:0,cor:'vermelho',a:{vel:1.06,ace:1.06,ade:.97,fre:.98,con:.97}},
-  {id:'raio',tipo:'dragster',temp:5,n:'Dragster Raio',d:'A largada mais cara da concessionária.',preco:4200,kit:0,cor:'branco',a:{vel:1.09,ace:1.1,ade:.99,fre:1,con:.98}},
-  {id:'sombrae',tipo:'esportivo',temp:3,n:'Esportivo Sombra',d:'Discreto, firme e rápido de reta.',preco:3000,kit:0,cor:'preto',a:{vel:1.07,ace:1.05,ade:1.07,fre:1.03,con:1.04}},
-  {id:'solar',tipo:'esportivo',temp:5,n:'Esportivo Solar',d:'Topo de linha: força e aderência de sobra.',preco:4800,kit:0,cor:'amarelo',a:{vel:1.09,ace:1.1,ade:1.1,fre:1.07,con:1.07}}
+  {id:'serpente',tipo:'kart',cat:'drift',n:'Drift Serpente',d:'Solto de traseira de propósito. Ótimo para aprender a derrapar.',preco:1300,kit:9,cor:'verde',a:{vel:.96,ace:1,ade:.93,fre:1,con:1.06}},
+  {id:'ninja',tipo:'kart',cat:'drift',temp:2,n:'Drift Ninja',d:'Entra de lado e sai colado. Pontos de drift sobem rápido.',preco:2300,kit:9,cor:'preto',a:{vel:1.02,ace:1.03,ade:.97,fre:1.02,con:1.08}},
+  {id:'neon',tipo:'kart',cat:'drift',temp:3,n:'Drift Neon',d:'Controle fino na derrapada longa.',preco:3200,kit:9,cor:'roxo',a:{vel:1.05,ace:1.05,ade:1,fre:1.03,con:1.1}},
+  {id:'rei',tipo:'kart',cat:'drift',temp:4,n:'Drift Rei',d:'O rei da derrapada: velocidade e controle juntos.',preco:4300,kit:9,cor:'vermelho',a:{vel:1.07,ace:1.07,ade:1.03,fre:1.05,con:1.12}},
+  {id:'duna',tipo:'buggy',n:'Buggy Duna',d:'Gaiola alta, ótimo em terra e lama.',preco:1200,kit:8,cor:'amarelo',a:{vel:.97,ace:1,ade:1.01,fre:.98,con:1}},
+  {id:'cacador',tipo:'buggy',temp:3,n:'Buggy Caçador',d:'Suspensão longa e pegada forte.',preco:2800,kit:8,cor:'verde',a:{vel:1.06,ace:1.04,ade:1.06,fre:1.03,con:1.04}},
+  {id:'colosso',tipo:'buggy',temp:5,n:'Buggy Colosso',d:'O buggy mais forte que existe.',preco:4400,kit:8,cor:'preto',a:{vel:1.085,ace:1.08,ade:1.1,fre:1.06,con:1.07}},
+  {id:'raposa',tipo:'rally',temp:2,n:'Rally Raposa',d:'Esperta na terra: segura mais do que corre.',preco:2200,kit:8,cor:'amarelo',a:{vel:1.06,ace:1.02,ade:1.04,fre:1.01,con:1.02}},
+  {id:'tempestade',tipo:'rally',temp:4,n:'Rally Tempestade',d:'Rally de elite, forte em qualquer piso.',preco:3600,kit:8,cor:'roxo',a:{vel:1.08,ace:1.06,ade:1.08,fre:1.04,con:1.05}},
+  {id:'bala',tipo:'dragster',temp:3,n:'Dragster Bala',d:'Reta curta, largada longa.',preco:2000,kit:10,cor:'vermelho',a:{vel:1.06,ace:1.06,ade:.97,fre:.98,con:.97}},
+  {id:'raio',tipo:'dragster',temp:5,n:'Dragster Raio',d:'A largada mais cara da concessionária.',preco:4200,kit:10,cor:'branco',a:{vel:1.09,ace:1.1,ade:.99,fre:1,con:.98}},
+  {id:'sombrae',tipo:'esportivo',temp:3,n:'Esportivo Sombra',d:'Discreto, firme e rápido de reta.',preco:3000,kit:6,cor:'preto',a:{vel:1.07,ace:1.05,ade:1.07,fre:1.03,con:1.04}},
+  {id:'solar',tipo:'esportivo',temp:5,n:'Esportivo Solar',d:'Topo de linha: força e aderência de sobra.',preco:4800,kit:11,cor:'amarelo',a:{vel:1.09,ace:1.1,ade:1.1,fre:1.07,con:1.07}}
  ];
  NOVOS.forEach(function(n){if(!acha(VEICULOS,n.id))VEICULOS.push(n)});
  // cor de fábrica: quem não pintou o carro vê a cor própria dele
@@ -6883,6 +6911,60 @@ function blocoCarrosLoja(v){
 })();
 
 blocoCarros=function(v){try{return blocoCarrosLoja(v)}catch(e){return '<div class="painel"><h3>CONCESSIONÁRIA</h3><p class="trava">Erro: '+String(e&&e.message||e)+'</p></div>'}};
+/* ===== CAIXAS DE PRÊMIO: vitórias e pódios (casual, carreira e online) ganham caixas; abre na tela "Caixas" do menu ===== */
+var CX_KEY='kartTurboCaixas',CX_NOMES={b:'Bronze',p:'Prata',o:'Ouro'},CX_ICO={b:'🥉',p:'🥈',o:'🥇'};
+function cxLer(){var o={};try{o=JSON.parse(localStorage.getItem(CX_KEY)||'{}')||{}}catch(e){}return {b:o.b|0,p:o.p|0,o:o.o|0,seq:o.seq|0,pod:o.pod|0,tot:o.tot|0}}
+function cxGravar(o){try{localStorage.setItem(CX_KEY,JSON.stringify(o))}catch(e){}}
+function cxTotal(){var o=cxLer();return o.b+o.p+o.o}
+function cxToast(t){var e=document.getElementById('cxToast');if(!e){e=document.createElement('div');e.id='cxToast';e.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:95;max-width:90vw;padding:12px 18px;border-radius:14px;background:rgba(12,22,48,.94);border:2px solid #ffd23f;color:#fff;font:800 clamp(14px,3.4vmin,20px) system-ui,Arial;text-align:center;pointer-events:none;display:none';document.body.appendChild(e)}
+ e.innerHTML=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(function(){e.style.display='none'},4500)}
+// ao terminar uma corrida: conta vitórias seguidas e pódios
+function cxFim(){try{if(OP.modo===2)return;var me=karts[0];if(!me)return;var pos=99;
+  if(me.fin){pos=1;karts.forEach(function(k){if(k!==me&&k.prog>me.prog)pos++})}
+  var o=cxLer(),msg=[];o.tot++;
+  if(pos===1)o.seq++;else o.seq=0;
+  if(pos<=3)o.pod++;
+  if(pos===1&&o.seq%5===0){o.o++;msg.push('🔥 '+o.seq+' vitórias seguidas! Ganhou uma <b>Caixa de Ouro</b> 🥇')}
+  else if(pos===1&&o.seq%3===0){o.p++;msg.push('🔥 '+o.seq+' vitórias seguidas! Ganhou uma <b>Caixa de Prata</b> 🥈')}
+  else if(pos===1&&o.seq>0)msg.push('🔥 '+o.seq+' vitória'+(o.seq>1?'s':'')+' seguida'+(o.seq>1?'s':'')+' · 3 seguidas = Caixa de Prata')
+  if(pos<=3&&o.pod%5===0){o.b++;msg.push('🏅 5 pódios! Ganhou uma <b>Caixa de Bronze</b> 🥉')}
+  cxGravar(o);if(msg.length)cxToast(msg.join('<br>'))}catch(e){}}
+var _checaFimCx=checaFim;
+checaFim=function(k){var antes=state;_checaFimCx(k);if(antes==='race'&&state==='finish')cxFim()};
+// ---------- sorteio do prêmio (vai para a carreira salva) ----------
+function cxAlea(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function cxPremio(t){var r=Math.random(),din={b:[150,400],p:[400,900],o:[1000,2500]}[t],pc={b:0,p:.12,o:.3}[t],pm={b:.25,p:.35,o:.35}[t];
+ if(r<pc){var l=VEICULOS.filter(function(x){return x.preco>0&&!x.secreto&&!x.premio&&SV.tem.indexOf(x.id)<0&&temporadaAberta(SV,x.temp||1)&&(!x.nivel||nivelDe(SV.xp).n>=x.nivel)&&(t==='o'||x.preco<=1800)});
+  if(l.length){var c=l[Math.floor(Math.random()*l.length)];SV.tem.push(c.id);return {ico:'🏎️',txt:'Um carro novo: <b>'+c.n+'</b>! Ele já está na sua garagem.'}}}
+ if(r<pc+pm){var tipos=['kart','buggy','rally','esportivo','dragster'].filter(function(x){return SV.ativo[x]&&SV.tem.indexOf(SV.ativo[x])>=0}),tt=tipos[Math.floor(Math.random()*tipos.length)],id=tt&&SV.ativo[tt];
+  if(id){var ops=ATR.filter(function(a){var n=nivelUp(id,a[0]);return n<Math.min(PECA_MAX,libDe(ATR_CHAVE[a[0]]))});
+   if(ops.length){var a=ops[Math.floor(Math.random()*ops.length)],n=nivelUp(id,a[0]);if(!SV.up[id])SV.up[id]={};SV.up[id][a[0]]=n+1;SV.desc=SV.desc||{};SV.desc[id]=(SV.desc[id]||0)+(precoPeca(ATR_CHAVE[a[0]],n+1)||0);
+    return {ico:'🔧',txt:'Melhoria grátis: <b>'+a[1]+'</b> do '+acha(VEICULOS,id).n+' subiu para o nível '+(n+1)+'.'}}}}
+ var v=cxAlea(din[0],din[1]);v=Math.round(v/10)*10;SV.dinheiro+=v;return {ico:'🪙',txt:'<b>'+milhar(v)+' moedas</b> na sua carteira.'}}
+function cxAbrir(t){var o=cxLer();if(!o[t])return;var velho=typeof SV!=='undefined'?SV:null,s=null;try{s=carreiraLer()}catch(e){}
+ if(!s){CX_RES={erro:'Crie sua carreira primeiro: os prêmios entram no save dela. Suas caixas ficam guardadas.'};cxUI();return}
+ SV=s;var p;try{p=cxPremio(t);carreiraGravar()}catch(e){p={ico:'⚠️',txt:'Não deu para abrir agora. Tente de novo.'};SV=velho;CX_RES={p:p,t:t};cxUI();return}
+ SV=velho;o[t]--;cxGravar(o);CX_RES={p:p,t:t,anim:1};cxUI()}
+// ---------- tela ----------
+var CX_ABERTO=false,CX_RES=null;
+(function(){var st=document.createElement('style');st.textContent='#cxT{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.66);font-family:system-ui,Arial;color:#fff}#cxT.on{display:flex}#cxT .cx{width:min(92vw,460px);max-height:92vh;overflow:auto;padding:18px;border-radius:16px;background:#0c1630;border:2px solid #ffd23f;text-align:center}#cxT h2{margin:0 0 8px}#cxT button{width:100%;margin:6px 0;padding:13px;border-radius:12px;border:0;font:800 16px system-ui,Arial;cursor:pointer;background:#2a3550;color:#fff}#cxT button.v{background:#1f9d55}#cxT button:disabled{opacity:.4}#cxT .gr{display:flex;gap:8px}#cxT .gr button{flex:1;display:flex;flex-direction:column;gap:2px;font-size:15px}#cxT .gr b{font-size:34px}#cxT .pr{font-size:64px;margin:6px 0}#cxT .an{animation:cxpop .9s ease-out}@keyframes cxpop{0%{transform:scale(.2) rotate(-25deg);opacity:0}60%{transform:scale(1.25) rotate(8deg);opacity:1}100%{transform:scale(1) rotate(0)}}#cxT small{color:#9db0d6}';document.head.appendChild(st);
+ var p=document.createElement('div');p.id='cxT';p.innerHTML='<div class="cx" id="cxCx"></div>';document.body.appendChild(p);
+ ['pointerdown','keydown','keyup'].forEach(function(t){p.addEventListener(t,function(e){e.stopPropagation()})})})();
+function cxUI(){var p=document.getElementById('cxT'),c=document.getElementById('cxCx');if(!p||!c)return;p.className=CX_ABERTO?'on':'';if(!CX_ABERTO)return;
+ var o=cxLer(),h='<h2>🎁 Caixas de prêmio</h2>';
+ if(CX_RES&&CX_RES.erro)h+='<p>'+CX_RES.erro+'</p>';
+ else if(CX_RES&&CX_RES.p)h+='<div class="pr '+(CX_RES.anim?'an':'')+'">'+CX_RES.p.ico+'</div><p>'+CX_RES.p.txt+'</p>';
+ else h+='<p><small>Vença corridas e suba ao pódio para ganhar caixas. O que vem dentro é sorteado: moedas, melhoria para o carro ou até um carro novo.</small></p>';
+ h+='<div class="gr">'+['b','p','o'].map(function(t){return '<button data-t="'+t+'"'+(o[t]?'':' disabled')+'><b>'+CX_ICO[t]+'</b>'+CX_NOMES[t]+'<small>'+o[t]+' caixa'+(o[t]===1?'':'s')+'</small></button>'}).join('')+'</div>';
+ h+='<p><small>🔥 Vitórias seguidas: <b>'+o.seq+'</b> (3 = Prata, 5 = Ouro) · 🏅 Pódios: <b>'+(o.pod%5)+'/5</b> (5 = Bronze)</small></p><button class="v" id="cxX">FECHAR</button>';
+ c.innerHTML=h;CX_RES&&(CX_RES.anim=0);
+ Array.prototype.forEach.call(c.querySelectorAll('button[data-t]'),function(b){b.onclick=function(){cxAbrir(b.getAttribute('data-t'))}});
+ document.getElementById('cxX').onclick=function(){CX_ABERTO=false;CX_RES=null;cxUI();try{showMenu()}catch(e){}}}
+function cxAbrirTela(){CX_ABERTO=true;CX_RES=null;cxUI()}
+// entrada "Caixas" no menu principal
+var _bindMenuCx=bindMenu;
+bindMenu=function(){_bindMenuCx();var ref=document.getElementById('onlM')||document.getElementById('jogar');if(ref&&!document.getElementById('cxM')){var b=document.createElement('button');b.className='it';b.id='cxM';ref.parentNode.insertBefore(b,ref.nextSibling)}
+ var m=document.getElementById('cxM');if(m){var n=cxTotal();m.textContent='Caixas'+(n?' 🎁 '+n:'');m.onclick=function(){cxAbrirTela()}}};
 /* =====================================================================
    GRAF_LUZ · acabamento de luz e cor do cenario (fase final)
    O jogo ja tem ceu com ciclo de hora, nuvens, bloom, vinheta, raios de sol e
