@@ -353,8 +353,8 @@ html,body{width:100vw;height:100vh;height:100dvh;overscroll-behavior:none}
 body.menu .b,body.menu #snd,body.cfg #bP{display:none!important}
 .pd u{display:none}
 #bD{font-size:10px;letter-spacing:-.3px}
-#snd{top:8px;right:150px;width:40px;height:40px;font-size:18px}
-#bP{bottom:auto;top:8px;right:196px;width:40px;height:40px;font-size:13px;border-width:2px;z-index:5}
+#snd{top:8px;right:146px;width:46px;height:46px;font-size:18px}
+#bP{bottom:auto;top:8px;right:198px;width:46px;height:46px;font-size:13px;border-width:2px;z-index:5}
 body:not(.pc):not(.two) #vl0{top:76px!important;right:12px!important;bottom:auto!important;width:96px!important;height:96px!important}
 </style>
 <link rel="icon" type="image/png" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
@@ -1641,7 +1641,7 @@ function checaFim(k){if(state!=='race')return;if(karts.some(function(q){return q
 function outro(k){var o=karts.filter(function(q){return q!==k&&q.hu>=0&&!q.fora})[0];return o||ordem[0]||k}
 function emCena(q,k){var n=$('cn'+q),cena=!livre(k);
  setS(n,'display',cena?'block':'none');document.body.classList.toggle('c'+q,cena);
- if(cena)setH(n.firstChild,'innerHTML',k.voo?(k.voo.truque?'<span style="color:'+TRUQUES[k.voo.truque.p].c+'">'+TRUQUES[k.voo.truque.p].s+'</span> '+TRUQUES[k.voo.truque.p].tras+'!':'<small>APERTE NO AR</small>'+DICA_TRUQUE):k.queda?(k.queda.caiu?({lava:'CAIU NA LAVA!',rio:'CAIU NO RIO!',mar:'CAIU NO MAR!',areia:'ATOLOU NA AREIA!'})[k.queda.j.tipo]:'SEM EMBALO!'):'ELIMINADO');
+ if(cena)setH(n.firstChild,'innerHTML',k.voo?(k.voo.truque?'<span style="color:'+TRUQUES[k.voo.truque.p].c+'">'+TRUQUES[k.voo.truque.p].s+'</span> '+TRUQUES[k.voo.truque.p].tras+'!':'<small>APERTE NO AR</small>'+DICA_TRUQUE):k.queda?(k.queda.caiu?({lava:'CAIU NA LAVA!',rio:'CAIU NO RIO!',mar:'CAIU NO MAR!',areia:'ATOLOU NA AREIA!',lama:'ATOLOU NA LAMA!'})[k.queda.j.tipo]:'SEM EMBALO!'):'ELIMINADO');
  var a=$('pg'+q),txt='',bom=false;
  if(!cena&&!k.fin&&(state==='race'||state==='count')){var s=sDe(k);for(var i=0;i<SALTOS.length;i++){var j=SALTOS[i],falta=(j.b-s+L)%L;if(falta<125){bom=k.v>=DF().vmin;txt=(bom?'✔ ':'⚠ ')+j.nome+' · '+(bom?'EMBALO BOM!':'ACELERE! mín. '+Math.round(DF().vmin*3)+' km/h')}}}
  if(!txt&&!cena&&emUltimo(k))txt='⚠ ÚLTIMO LUGAR: ACELERE!';
@@ -1908,7 +1908,7 @@ function sync(k,dt){
 var CHAMA=[lin(0xff8a1e),lin(0xfff2a0),lin(0x1f6bff),lin(0xbff4ff)];
 karts.forEach(function(k){var e=new THREE.Mesh(escudoG,aditivo(0x35d8ff,.22));e.position.y=1.4;e.visible=false;k.m.g.add(e);k.m.esc=e;var b=new THREE.Sprite(new THREE.SpriteMaterial({map:softT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));b.position.y=1.5;b.visible=false;k.m.g.add(b);k.m.brilho=b});
 
-function reset(comAbertura){initAudio();cam.clearViewOffset();document.body.classList.remove('intro','c0','c1');finCnt=0;views.forEach(function(v){v.mt=0;v.shake=0;v.lap=0;v.b=0;v.n=0;v.olha=0;v.snap=0;v.mirror=OP.mirror;v.aviso=0});$('nr0').style.display=$('nr1').style.display='none';VEL.forEach(function(g){g.val=0;g.chave=''});$('mp0').textContent='';$('mp1').textContent='';setMsg('',0);lastCnt=-1;mus.step=0;recAtual();place();itensLimpar();if(ARRANCADA)arrancadaLargada();transitoIniciar();elimN=1;grava=[];deltaFim=null;if(OP.modo===2)for(var qm=1;qm<4;qm++){karts[qm].fora=1;karts[qm].m.g.visible=false}tempoNovaCorrida();partClear();gvReset();zerarTeclas();ovMode='game';document.body.classList.remove('menu');
+function reset(comAbertura){initAudio();cam.clearViewOffset();if(!CENA)limparPodios();document.body.classList.remove('intro','c0','c1');finCnt=0;views.forEach(function(v){v.mt=0;v.shake=0;v.lap=0;v.b=0;v.n=0;v.olha=0;v.snap=0;v.mirror=OP.mirror;v.aviso=0});$('nr0').style.display=$('nr1').style.display='none';VEL.forEach(function(g){g.val=0;g.chave=''});$('mp0').textContent='';$('mp1').textContent='';setMsg('',0);lastCnt=-1;mus.step=0;recAtual();place();itensLimpar();if(ARRANCADA)arrancadaLargada();transitoIniciar();elimN=1;grava=[];deltaFim=null;if(OP.modo===2)for(var qm=1;qm<4;qm++){karts[qm].fora=1;karts[qm].m.g.visible=false}tempoNovaCorrida();partClear();gvReset();zerarTeclas();ovMode='game';document.body.classList.remove('menu');
  views.forEach(function(v,q){var k=karts[q];v.h=k.h;v.p=null;v.snap=0;v.cam.position.set(k.x-Math.sin(k.h)*9.5,4.8,k.z-Math.cos(k.h)*9.5)});raceT=0;countT=3.6;state='count';$('ov').style.display='none';if(comAbertura===true)abertura();karts.forEach(function(k){locate(k);k.lat=0});for(i=0;i<SK;i++)skM.setMatrixAt(i,zero);skM.instanceMatrix.needsUpdate=true}
 var ordem=[];
 function rank(){ordem.length=0;for(var q=0;q<4;q++)ordem.push(karts[q]);ordem.sort(function(a,b){return a.fin&&b.fin?a.fo-b.fo:a.fin?-1:b.fin?1:!a.fora!==!b.fora?(a.fora?1:-1):b.prog-a.prog});for(q=0;q<4;q++)ordem[q].rank=q+1}
@@ -2008,7 +2008,7 @@ function arcoNitro(x,e,k){var q,passo=(NF-NI)/NSEG,cheio=k.nitro*NSEG,pulsa=.5+.
  texto(Math.round(k.nitro*100)+'%',106,210,12,k.nitro>.995?'#d7a6ff':k.nitro>.12?'#fff':'#ff7a85')}
 function desenhaVel(q,k,dt){var g=VEL[q],lado=g.c.clientWidth;if(!lado)return;var px=Math.round(lado*Math.min(2,window.devicePixelRatio||1));
  if(px!==g.px){g.px=px;g.c.width=g.c.height=px;faceVel(g);g.chave=''}
- var real=Math.abs(k.v)*3;g.val+=(real-g.val)*Math.min(1,dt*12||1);
+ var real=Math.abs(k.v)*3;if(real>VMAX*.97&&VMAX<480){VMAX=Math.min(480,VMAX+40);VEL.forEach(function(q){q.px=0})}g.val+=(real-g.val)*Math.min(1,dt*12||1);
  var marcha=k.v<-1?'R':real<3?'N':String(real<45?1:real<80?2:real<120?3:real<165?4:real<215?5:6),
   faixas=[0,45,80,120,165,215,265],m=+marcha||1,giro=marcha==='N'?0:clamp((real-faixas[m-1])/(faixas[m]-faixas[m-1]),0,1),
   mostra=g.val+(real>60?Math.sin(nowT*47)*.9:0),luzes=Math.round(giro*8),
@@ -2281,7 +2281,7 @@ $('snd').addEventListener('pointerdown',function(e){e.preventDefault();muted=!mu
 function bind(id,k){var e=$(id);function dn(ev){ev.preventDefault();try{e.setPointerCapture(ev.pointerId)}catch(_){}key[k]=1;e.classList.add('on')}function up(ev){ev.preventDefault();if(k!=='I')key[k]=0;e.classList.remove('on')}
  e.addEventListener('pointerdown',dn);e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up);e.addEventListener('lostpointercapture',up);e.addEventListener('contextmenu',function(ev){ev.preventDefault()})}
 bind('bL','L');bind('bR','R');bind('bB','B');bind('bD','D');// botoes de acrobacia no ar (so celular/toque): aparecem embaixo quando o carro esta voando
-(function(){var st=document.createElement('style');st.textContent='#truq{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;gap:8px;z-index:40;touch-action:none}#truq.on{display:flex}body.pc #truq{display:none!important}#truq b{min-width:clamp(78px,19vmin,120px);padding:clamp(10px,2.6vmin,16px) 8px;text-align:center;border:2px solid var(--c);background:rgba(12,20,45,.78);color:#fff;border-radius:14px;font:800 clamp(10px,2.8vmin,15px) system-ui,Arial;line-height:1.1;user-select:none;-webkit-user-select:none}#truq b i{display:block;font-style:normal;font-size:1.5em;color:var(--c)}#truq b.on{background:var(--c);color:#000}';document.head.appendChild(st);
+(function(){var st=document.createElement('style');st.textContent='#truq{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;gap:4px;z-index:40;touch-action:none}#truq.on{display:flex}body.pc #truq{display:none!important}#truq b{min-width:clamp(56px,14vmin,100px);padding:clamp(8px,2.2vmin,14px) 4px;text-align:center;border:2px solid var(--c);background:rgba(12,20,45,.78);color:#fff;border-radius:14px;font:800 clamp(10px,2.8vmin,15px) system-ui,Arial;line-height:1.1;user-select:none;-webkit-user-select:none}#truq b i{display:block;font-style:normal;font-size:1.5em;color:var(--c)}#truq b.on{background:var(--c);color:#000}';st.textContent+='.poderes{left:max(12px,env(safe-area-inset-left,0px))}';document.head.appendChild(st);
  var bar=document.createElement('div');bar.id='truq';var L=[['foguete','P1'],['escudo','P3'],['oleo','P2'],['pulso','P4']];
  L.forEach(function(q){var t=TRUQUES[q[0]],b=document.createElement('b');b.style.setProperty('--c',t.c);b.innerHTML='<i>'+t.s+'</i>'+t.n;
   b.addEventListener('pointerdown',function(ev){ev.preventDefault();kb[q[1]]=1;b.classList.add('on');setTimeout(function(){b.classList.remove('on')},250)});
@@ -5242,7 +5242,7 @@ function blocoCarros(v){var meu=SV.tem.indexOf(v.id)>=0,sec=(v.secreto||v.premio
   h+=podeVender(v.id)?bot('vender',v.id,CARG.confirma==='venda'+v.id?'APERTE DE NOVO PARA VENDER':'VENDER · 🪙 '+milhar(precoVenda(v.id)),'cb perigo2',' data-foco="carros"')+'<p class="nota">'+(v.premio||v.secreto?'Carro de prêmio vendido não volta.':'As melhorias vão junto com o carro.')+'</p>':'<p class="nota">Você não pode vender o seu único '+v.tipo+'.</p>'}
  else if(!sec){if(v.nivel&&nivelDe(SV.xp).n<v.nivel)h+='<p class="trava">🔒 Chegue ao nível '+v.nivel+' para comprar.</p>';else h+=bot('comprar',v.id,CARG.confirma===v.id?'APERTE DE NOVO PARA COMPRAR':'COMPRAR · 🪙 '+milhar(v.preco),'cb grande'+(SV.dinheiro<v.preco?' caro':''),' data-foco="carros"')}
  return h+'</div>'}
-function gastoEm(id){var t=0;ATR.forEach(function(a){for(var q=0;q<nivelUp(id,a[0]);q++)t+=precoPeca(ATR_CHAVE[a[0]],q+1)||0});return t}
+function gastoEm(id){var t=0;ATR.forEach(function(a){for(var q=0;q<nivelUp(id,a[0]);q++)t+=precoPeca(ATR_CHAVE[a[0]],q+1)||0});return Math.max(0,t-((SV&&SV.desc&&SV.desc[id])||0))}
 function telaGaragem(aba,tipo,id){var novo=!CARG;if(novo){CARG={aba:'carros',tipo:SV.ativo[P.carro]?P.carro:'kart',id:null,confirma:'',chave:'',foco:'geral'};oficinaEntrar()}
  var mudou=false;if(aba){if(aba==='melhorias')aba='motor';if(aba==='visual')aba='pintura';mudou=aba!==CARG.aba;if(mudou)CARG.confirma='';CARG.aba=aba}
  if(tipo){CARG.tipo=tipo==='buggy'?'buggy':'kart';CARG.id=null;CARG.confirma=''}if(id){CARG.id=id;CARG.tipo=acha(VEICULOS,id).tipo;CARG.confirma=''}
@@ -5268,7 +5268,7 @@ function telaGaragem(aba,tipo,id){var novo=!CARG;if(novo){CARG={aba:'carros',tip
 function sairGaragem(){if(CARG){CARG=null;oficinaSair();mostrarRivais(true);modelosTrocados=true;karts[0].m.chave='';carroDaPista()}}
 function comprarNitro(campo){var n=SV.nitro[campo]||1,P_=campo==='f'?PRECO_NF:campo==='t'?PRECO_TURBO:PRECO_ND,MX=campo==='t'?4:3,p=comDesconto(P_[n]);if(n>=MX||SV.dinheiro<p||(campo==='t'&&temporadasFeitas()<TURBO_TEMP[n]))return false;SV.dinheiro-=p;usarCupom();SV.nitro[campo]=n+1;carreiraGravar();return true}
 function comDesconto(v){var d=descontoAtual();return d?Math.round(v*(1-d)/10)*10:v}
-function comprarPeca(chave,n){var D=DESEMPENHO[chave],id=CARG.id,at=nivelUp(id,D.attr),preco=comDesconto(precoPeca(chave,n));if(n!==at+1||n>libDe(chave)||SV.dinheiro<preco)return false;SV.dinheiro-=preco;usarCupom();if(!SV.up[id])SV.up[id]={};SV.up[id][D.attr]=n;conferirConquistas();carreiraGravar();return true}
+function comprarPeca(chave,n){var D=DESEMPENHO[chave],id=CARG.id,at=nivelUp(id,D.attr),preco=comDesconto(precoPeca(chave,n));if(n!==at+1||n>libDe(chave)||SV.dinheiro<preco)return false;SV.dinheiro-=preco;if(!SV.desc)SV.desc={};SV.desc[id]=(SV.desc[id]||0)+Math.max(0,(precoPeca(chave,n)||0)-preco);usarCupom();if(!SV.up[id])SV.up[id]={};SV.up[id][D.attr]=n;conferirConquistas();carreiraGravar();return true}
 Object.assign(ACOES,{
  ofAba:function(v){telaGaragem(v)},
  peca:function(v){var p=v.split('.'),chave=p[0],n=+p[1],D=DESEMPENHO[chave],at=nivelUp(CARG.id,D.attr);if(n<=at){brinde('Você já tem essa peça.');return}if(n>libDe(chave)){erroSom();brinde('🔒 '+quandoLibera(n),true);return}if(n>at+1){erroSom();brinde('Instale primeiro a peça anterior.',true);return}
@@ -6642,9 +6642,10 @@ function aplicarSlot(n){SLOT_N=n;var c=slotChaves(n);CK=c.ck;CKB=c.ckb;CKIR=c.ck
 function slotLer(n){var c=slotChaves(n),r=null;[c.ck,c.ckb].some(function(k){try{r=carreiraValida(JSON.parse(localStorage.getItem(k)||'null'))}catch(_){r=null}return !!r});return r}
 try{aplicarSlot(parseInt(localStorage.getItem('kartTurboSlot')||'0',10)||0)}catch(_){}
 function slotVolta(){if(SV&&SV.camp)telaCarregar('');else telaInicio()}
+function slotEsc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function telaSlots(){var h='<div class="inicio"><small>MODO CARREIRA · SAVES</small><h1>ESCOLHA SEU <b>PILOTO</b></h1><div class="painel salvo"><h3>SAVES GUARDADOS</h3>',achou=0;
  for(var n=0;n<30;n++){var s=slotLer(n);if(!s)continue;achou++;var C=s.camp||{};
-  h+='<p class="linha"><span><b>'+(s.nome||'Piloto')+'</b>'+(n===SLOT_N?' (atual)':'')+' · Temp. '+(C.temp||1)+' · 🪙 '+milhar(s.dinheiro||0)+'</span>'+(n===SLOT_N?'':bot('usarslot',n,'JOGAR','cb'))+'</p>'}
+  h+='<p class="linha"><span><b>'+slotEsc(s.nome||'Piloto')+'</b>'+(n===SLOT_N?' (atual)':'')+' · Temp. '+(C.temp||1)+' · 🪙 '+milhar(s.dinheiro||0)+'</span>'+(n===SLOT_N?'':bot('usarslot',n,'JOGAR','cb'))+'</p>'}
  if(!achou)h+='<p class="linha"><span>Nenhum save ainda.</span></p>';
  h+='</div>'+bot('novoslot','','➕ NOVO SAVE (começar outra carreira)','cb grande')+bot('slotvolta','','VOLTAR','cb')+'<p class="nota">Os saves antigos não são apagados. Cada um aparece pelo nome do piloto.</p></div>';
  tela('slots',h,slotVolta,'novoslot:')}
@@ -6652,7 +6653,14 @@ function trocarSlot(n){try{localStorage.setItem('kartTurboSlot',String(n))}catch
 ACOES.slots=function(){if(performance.now()<trava)return;telaSlots()};
 ACOES.slotvolta=function(){slotVolta()};
 ACOES.usarslot=function(v){if(performance.now()<trava)return;trocarSlot(parseInt(v,10)||0)};
-ACOES.novoslot=function(){if(performance.now()<trava)return;var n=1;while(n<30&&slotLer(n))n++;if(n>=30)return;try{localStorage.setItem('kartTurboSlot',String(n))}catch(_){}aplicarSlot(n);SV=null;ambienteCarreira();telaInicio()};
+ACOES.novoslot=function(){if(performance.now()<trava)return;var n=1;while(n<30&&slotLer(n))n++;if(n>=30)return;aplicarSlot(n);SV=null;ambienteCarreira();telaInicio()};
+
+var _cgSlot=carreiraGravar;carreiraGravar=function(){var r=_cgSlot.apply(this,arguments);try{localStorage.setItem('kartTurboSlot',String(SLOT_N))}catch(_){}return r};
+// o podio das cenas e so visual: marca os objetos e remove ao comecar qualquer corrida
+function limparPodios(){try{for(var q=extras.children.length-1;q>=0;q--){if(extras.children[q].userData&&extras.children[q].userData.podio)extras.remove(extras.children[q])}}catch(e){}}
+(function(){function marca(){try{extras.children.forEach(function(o){o.userData=o.userData||{};o.userData.podio=1})}catch(e){}}
+ if(typeof montarPodio==='function'){var _a=montarPodio;montarPodio=function(){var r=_a.apply(this,arguments);marca();return r}}
+ if(typeof cmuPodio==='function'){var _b=cmuPodio;cmuPodio=function(){var r=_b.apply(this,arguments);marca();return r}}})();
 /* =====================================================================
    GRAF_LUZ · acabamento de luz e cor do cenario (fase final)
    O jogo ja tem ceu com ciclo de hora, nuvens, bloom, vinheta, raios de sol e
