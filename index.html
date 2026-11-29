@@ -6854,32 +6854,19 @@ var LOJA_FOTO={};
 function lojaCat(x){return x.cat||x.tipo}
 function lojaTipos(){return ['kart','buggy','rally','esportivo','dragster'].filter(function(t){return SV.tem.some(function(id){var v=acha(VEICULOS,id);return v&&v.tipo===t})})}
 function lojaLista(cat){return VEICULOS.filter(function(x){return lojaCat(x)===cat&&(SV.tem.indexOf(x.id)>=0||x.premio||x.secreto||x.preco>0)})}
-function lojaFoto(id){
- if(LOJA_FOTO[id]!==undefined)return LOJA_FOTO[id];
- var url='';
- try{
-  var v=acha(VEICULOS,id),W=240,H=150,m=buildKart(cfgDe(id),v.tipo),sc=new THREE.Scene();
-  sc.background=new THREE.Color(0x182036);
-  sc.add(new THREE.HemisphereLight(0xdfe8ff,0x303848,1.5));
-  var dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(6,9,7);sc.add(dl);
-  var chao=new THREE.Mesh(new THREE.CircleGeometry(7,40),new THREE.MeshBasicMaterial({color:0x242d48}));chao.rotation.x=-Math.PI/2;chao.position.y=.01;sc.add(chao);
-  if(m.sombra)m.sombra.visible=false;
-  m.g.position.set(0,0,0);if(m.pv)m.pv.rotation.y=0;sc.add(m.g);
+var LOJA_FILA=[],LOJA_RODA=false;
+function lojaFotoRender(id){var url='';
+ try{var v=acha(VEICULOS,id),W=800,H=500,m=buildKart(cfgDe(id),v.tipo),sc=ktCenaHD(0x182036);
+  if(m.sombra)m.sombra.visible=false;m.g.position.set(0,0,0);if(m.pv)m.pv.rotation.y=0;sc.add(m.g);
   var cam=new THREE.PerspectiveCamera(30,W/H,.1,80);cam.position.set(5.4,2.6,7.4);cam.lookAt(0,.75,0);
-  var rt=new THREE.WebGLRenderTarget(W,H);if(THREE.sRGBEncoding)rt.texture.encoding=THREE.sRGBEncoding;
-  var old=renderer.getRenderTarget(),oa=renderer.autoClear;
-  renderer.setRenderTarget(rt);renderer.autoClear=true;renderer.render(sc,cam);
-  var px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(rt,0,0,W,H,px);
-  renderer.setRenderTarget(old);renderer.autoClear=oa;rt.dispose();
-  var soma=0;for(var i=0;i<px.length;i+=64)soma+=px[i]+px[i+1]+px[i+2];
-  if(soma>200){
-   var cv=document.createElement('canvas');cv.width=W;cv.height=H;var cx=cv.getContext('2d'),im=cx.createImageData(W,H);
-   for(var y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);
-   cx.putImageData(im,0,0);url=cv.toDataURL('image/jpeg',.85)}
-  sc.remove(m.g);
- }catch(e){url=''}
- LOJA_FOTO[id]=url;return url}
-function lojaImg(id,cls){var u=lojaFoto(id);return '<span class="lfoto">'+(u?'<img src="'+u+'" alt="">':'<span class="lsem">🏎️</span>')+'</span>'}
+  url=ktFotoHD(sc,cam,W,H,.9);sc.remove(m.g)}catch(e){url=''}
+ return url}
+function lojaFotoRoda(){if(LOJA_RODA)return;var id=LOJA_FILA.shift();if(!id)return;LOJA_RODA=true;
+ setTimeout(function(){if(LOJA_FOTO[id]===undefined)LOJA_FOTO[id]=lojaFotoRender(id);var u=LOJA_FOTO[id];
+  if(u)Array.prototype.forEach.call(document.querySelectorAll('.lfoto[data-lf="'+id+'"]'),function(el){el.innerHTML='<img src="'+u+'" alt="">'});
+  LOJA_RODA=false;lojaFotoRoda()},60)}
+function lojaFoto(id){if(LOJA_FOTO[id]!==undefined)return LOJA_FOTO[id];if(LOJA_FILA.indexOf(id)<0)LOJA_FILA.push(id);setTimeout(lojaFotoRoda,0);return ''}
+function lojaImg(id,cls){var u=LOJA_FOTO[id];if(u===undefined)lojaFoto(id);return '<span class="lfoto" data-lf="'+id+'">'+(u?'<img src="'+u+'" alt="">':'<span class="lsem">🏎️</span>')+'</span>'}
 function lojaEstado(x,tem){
  if(tem)return (SV.ativo[x.tipo]||'')===x.id?'✔ em uso':'na garagem';
  if(x.secreto||x.premio)return '🔒 Secreto';
@@ -7160,13 +7147,13 @@ function rkluLoop(){clearTimeout(RKLU.tm);if(!RKLU.on||!RKLU.cena3d)return;
   if(RKLU.ms>110){RKLU.estatico=true;return}}
  RKLU.tm=setTimeout(rkluLoop,Math.max(66,RKLU.ms*1.8))}
 /* ---------- fotos dos cartoes (uma por vez) ---------- */
-function rkluFoto(cfg,aba){try{var W=240,H=150;if(!RKLU.tsc){var sc=new THREE.Scene();sc.background=new THREE.Color(0x141d34);sc.add(new THREE.HemisphereLight(0xdfe8ff,0x303848,1.5));var dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(6,9,7);sc.add(dl);
+function rkluFoto(cfg,aba){try{var W=480,H=300;if(!RKLU.tsc){var sc=new THREE.Scene();sc.background=new THREE.Color(0x141d34);sc.add(new THREE.HemisphereLight(0xdfe8ff,0x303848,1.5));var dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(6,9,7);sc.add(dl);
   var ch=new THREE.Mesh(new THREE.CircleGeometry(7,40),new THREE.MeshBasicMaterial({color:0x232d4a}));ch.rotation.x=-Math.PI/2;ch.position.y=.01;sc.add(ch);RKLU.tsc=sc;RKLU.tcam=new THREE.PerspectiveCamera(30,W/H,.1,80);RKLU.trt=rkluRt(W,H)}
  var r=rkluMonta(RKLU.tsc,cfg,RKLU.tcar,RKLU.tglow);RKLU.tcar=r.car;RKLU.tglow=r.glow;var cam=RKLU.tcam;
  if(aba==='r'){cam.fov=30;cam.position.set(3.9,1.15,4.1);cam.updateProjectionMatrix();cam.lookAt(.9,.5,1.1)}else if(aba==='n'){cam.fov=34;cam.position.set(5.2,1.5,7);cam.updateProjectionMatrix();cam.lookAt(0,.4,0)}else{cam.fov=30;cam.position.set(5.4,2.6,7.4);cam.updateProjectionMatrix();cam.lookAt(0,.75,0)}
  var o=rkluLe(RKLU.trt);renderer.render(RKLU.tsc,cam);var px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(RKLU.trt,0,0,W,H,px);renderer.setRenderTarget(o.old);renderer.autoClear=o.oa;
  var soma=0;for(var i=0;i<px.length;i+=64)soma+=px[i]+px[i+1]+px[i+2];if(soma<300)return '';
- var cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d'),im=x.createImageData(W,H);for(var y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(im,0,0);return cv.toDataURL('image/jpeg',.82)}catch(e){return ''}}
+ var cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d'),im=x.createImageData(W,H);for(var y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(im,0,0);return cv.toDataURL('image/jpeg',.88)}catch(e){return ''}}
 function rkluFotoKey(aba,id){var c=rkluCfg(aba,id);return aba+'|'+[c.col,c.raio,c.neon,c.kit].join()}
 function rkluFila(){if(RKLU.filaOn)return;RKLU.filaOn=true;(function passo(){if(!RKLU.on||!RKLU.fila.length||!RKLU.cena3d){RKLU.filaOn=false;return}
  var j=RKLU.fila.shift();if(j.tok!==RKLU.tok){setTimeout(passo,0);return}
@@ -7552,19 +7539,28 @@ var MN_FOTOS={
  ranking:{bg:0x2a2410,carros:[{tipo:'dragster',col:0xffc300,x:0,z:0,ry:.8}],cam:[5.6,2.4,7.4],look:[0,.7,0]},
  caixas:{bg:0x20183a,carros:[{tipo:'rally',col:0x9b59ff,x:0,z:0,ry:.6}],cam:[5.2,2.4,7.2],look:[0,.8,0]},
  loja:{bg:0x102a30,carros:[{tipo:'kart',col:0x18e0ff,x:-1.7,z:.2,ry:.5,neon:0x18e0ff},{tipo:'esportivo',col:0xff2d95,x:1.9,z:-.4,ry:-.5,neon:0xff2d95}],cam:[0,2.9,10.8],look:[0,.8,0]}};
+/* ---------- foto HD compartilhada (antialias + luz de estúdio) ---------- */
+function ktChaoTex(){var c=document.createElement('canvas');c.width=c.height=256;var x=c.getContext('2d'),g=x.createRadialGradient(128,128,10,128,128,128);g.addColorStop(0,'rgba(70,86,130,1)');g.addColorStop(.6,'rgba(34,44,74,1)');g.addColorStop(1,'rgba(20,26,46,1)');x.fillStyle=g;x.fillRect(0,0,256,256);var t=new THREE.CanvasTexture(c);return t}
+function ktCenaHD(bg){var sc=new THREE.Scene();sc.background=new THREE.Color(bg);
+ sc.add(new THREE.HemisphereLight(0xe6eeff,0x2a3048,1.25));
+ var a=new THREE.DirectionalLight(0xffffff,2.3);a.position.set(6,9,7);sc.add(a);
+ var b=new THREE.DirectionalLight(0x9db8ff,1.1);b.position.set(-7,4,-5);sc.add(b);
+ var c=new THREE.DirectionalLight(0xffe2c0,.8);c.position.set(-5,3,8);sc.add(c);
+ var ch=new THREE.Mesh(new THREE.CircleGeometry(11,64),new THREE.MeshBasicMaterial({map:ktChaoTex()}));ch.rotation.x=-Math.PI/2;ch.position.y=.01;sc.add(ch);return sc}
+function ktFotoHD(sc,cam,W,H,q){var rt=new THREE.WebGLRenderTarget(W,H);if(THREE.sRGBEncoding)rt.texture.encoding=THREE.sRGBEncoding;try{rt.samples=4}catch(e){}
+ var old=renderer.getRenderTarget(),oa=renderer.autoClear,url='';
+ try{renderer.setRenderTarget(rt);renderer.autoClear=true;renderer.render(sc,cam);
+  var px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(rt,0,0,W,H,px);
+  var soma=0;for(var i=0;i<px.length;i+=256)soma+=px[i]+px[i+1]+px[i+2];
+  if(soma>200){var cv=document.createElement('canvas');cv.width=W;cv.height=H;var cx=cv.getContext('2d'),im=cx.createImageData(W,H);
+   for(var y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);cx.putImageData(im,0,0);url=cv.toDataURL('image/jpeg',q||.92)}}
+ finally{renderer.setRenderTarget(old);renderer.autoClear=oa;rt.dispose()}
+ return url}
 function mnFotoRender(k){var s=MN_FOTOS[k];if(!s)return '';var url='';
- try{var W=360,H=200,sc=new THREE.Scene(),ms=[];
-  sc.background=new THREE.Color(s.bg);sc.add(new THREE.HemisphereLight(0xdfe8ff,0x303848,1.5));
-  var dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(6,9,7);sc.add(dl);
-  var ch=new THREE.Mesh(new THREE.CircleGeometry(9,40),new THREE.MeshBasicMaterial({color:0x242d48}));ch.rotation.x=-Math.PI/2;ch.position.y=.01;sc.add(ch);
+ try{var W=1280,H=720,sc=ktCenaHD(s.bg),ms=[];
   s.carros.forEach(function(c){var cf=mnCfg(c.col);if(c.neon)cf.neon=c.neon;var m=buildKart(cf,c.tipo);if(m.sombra)m.sombra.visible=false;m.g.position.set(c.x||0,0,c.z||0);if(m.pv)m.pv.rotation.y=c.ry||0;sc.add(m.g);ms.push(m)});
   var cam=new THREE.PerspectiveCamera(30,W/H,.1,90);cam.position.set(s.cam[0],s.cam[1],s.cam[2]);cam.lookAt(s.look[0],s.look[1],s.look[2]);
-  var rt=new THREE.WebGLRenderTarget(W,H);if(THREE.sRGBEncoding)rt.texture.encoding=THREE.sRGBEncoding;
-  var old=renderer.getRenderTarget(),oa=renderer.autoClear;renderer.setRenderTarget(rt);renderer.autoClear=true;renderer.render(sc,cam);
-  var px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(rt,0,0,W,H,px);renderer.setRenderTarget(old);renderer.autoClear=oa;rt.dispose();
-  var soma=0;for(var i=0;i<px.length;i+=64)soma+=px[i]+px[i+1]+px[i+2];
-  if(soma>200){var cv=document.createElement('canvas');cv.width=W;cv.height=H;var cx=cv.getContext('2d'),im=cx.createImageData(W,H);
-   for(var y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);cx.putImageData(im,0,0);url=cv.toDataURL('image/jpeg',.82)}
+  url=ktFotoHD(sc,cam,W,H,.92);
   ms.forEach(function(m){sc.remove(m.g)})}catch(e){url=''}
  return url}
 function mnFotoRoda(){if(MN.rodando)return;var k=MN.fila.shift();if(!k)return;MN.rodando=true;
