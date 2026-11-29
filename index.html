@@ -2224,7 +2224,7 @@ function initAudio(){
   noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);var d=noiseBuf.getChannelData(0);for(var q=0;q<d.length;q++)d[q]=Math.random()*2-1;
   function eng(){var o1=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o1.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=500;g.gain.value=0;o1.connect(f);o2.connect(f);f.connect(g);var out=g;if(AC.createStereoPanner){var p=AC.createStereoPanner();g.connect(p);p.connect(master);out=p}else g.connect(master);o1.start();o2.start();return {o1:o1,o2:o2,f:f,g:g,p:out===g?null:out}}
   
-  A.wind=loopNoise('bandpass',900,.5);A.skid=loopNoise('bandpass',2300,9);A.grav=loopNoise('lowpass',800,.6);A.crowd=loopNoise('lowpass',550,.3);A.crowd2=loopNoise('bandpass',1400,.6);A.nitro=loopNoise('bandpass',700,1.4);A.chuva=loopNoise('bandpass',3400,.4);A.vento=loopNoise('bandpass',360,1.1);
+  A.wind=loopNoise('bandpass',900,.5);A.skid=loopNoise('bandpass',2300,9);A.grav=loopNoise('lowpass',800,.6);A.crowd=loopNoise('lowpass',550,.3);A.crowd2=loopNoise('bandpass',1400,.6);A.nitro=loopNoise('bandpass',700,1.4);A.chuva=loopNoise('bandpass',2200,.4);A.vento=loopNoise('bandpass',360,1.1);
   document.addEventListener('visibilitychange',function(){try{(document.hidden||paused)?AC.suspend():AC.resume()}catch(e){}})
  }catch(e){AC=null}}
 function nota(f,d,type,vol,f2,delay){if(!AC||muted||vol<=0)return;var t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
@@ -2790,7 +2790,7 @@ function avisarTempo(){var r=rotuloTempo();if(r===AMB.rotulo)return;var h=+AMB.r
  else if(nomeHora()!==h)t=['☀️ AMANHECEU DE VEZ','🌇 ENTARDECER','🌙 ANOITECEU','🌅 AMANHECENDO'][nomeHora()];
  if(t)karts.forEach(function(k){if(k.hu>=0&&!k.fora)aviso(k,t)})}
 function tempoAudio(t,fx,ligado){if(!A.chuva)return;
- A.chuva.g.gain.setTargetAtTime(AMB.chuva*(ligado?.2:.08)*fx,t,.4);A.vento.g.gain.setTargetAtTime((AMB.neve*.2+AMB.chuva*.06)*(1+.5*Math.sin(nowT*.7))*fx*(ligado?1:.5),t,.5);A.vento.f.frequency.setTargetAtTime(330+Math.sin(nowT*.53)*130,t,.4);
+ A.chuva.g.gain.setTargetAtTime(AMB.chuva*(ligado?.09:.04)*fx,t,.4);A.vento.g.gain.setTargetAtTime((AMB.neve*.2+AMB.chuva*.06)*(1+.5*Math.sin(nowT*.7))*fx*(ligado?1:.5),t,.5);A.vento.f.frequency.setTargetAtTime(330+Math.sin(nowT*.53)*130,t,.4);
  if(AMB.noite>.6&&AMB.chuva<.2&&AMB.neve<.2){grilo-=.016;if(grilo<=0){grilo=.5+Math.random()*1.4;for(var q=0;q<3;q++)tone(4200+Math.random()*250,.035,'sine',.012,null,q*.07)}}}
 function sfxTrovao(){burst(2.4,.5,420,'lowpass',45);burst(.35,.2,2200,'lowpass',300);tone(52,1.8,'sine',.22,28)}
 
@@ -3563,10 +3563,10 @@ function tocarMotor(e,alvo,carga,volume,t,dt,agudo){var B=BANCOS[e.tipo],m=B.m;
  e.f.frequency.setTargetAtTime((500+e.rpm*1900+e.carga*(900+e.rpm*1800))*m.filtro,t,.05);
  e.g.gain.setTargetAtTime(volume*m.vol*(.55+.3*e.carga+.15*e.rpm),t,.05);
  if(e.sub){e.sub.frequency.setTargetAtTime(fogo*(m.cil>3?.5:1),t,.03);e.subG.gain.setTargetAtTime(.2*(1-.55*e.rpm)*(.5+.5*e.carga),t,.06);
-  e.puls.frequency.setTargetAtTime(fogo,t,.03);var ar=.05+.14*e.carga*e.rpm;e.arG.gain.setTargetAtTime(ar,t,.06);e.pulsG.gain.setTargetAtTime(ar*.8,t,.06);e.arF.frequency.setTargetAtTime(350+e.rpm*1900,t,.06)}}
+  e.puls.frequency.setTargetAtTime(fogo,t,.03);var ar=.03+.07*e.carga*e.rpm;e.arG.gain.setTargetAtTime(ar,t,.06);e.pulsG.gain.setTargetAtTime(ar*.8,t,.06);e.arF.frequency.setTargetAtTime(350+e.rpm*1900,t,.06)}}
 function iniciarSom2(){if(A.motor||!AC)return;
  // compressor no fim: nada estoura no ouvido
- var c=AC.createDynamicsCompressor();c.threshold.value=-16;c.knee.value=18;c.ratio.value=5;c.attack.value=.004;c.release.value=.22;master.disconnect();master.connect(c);c.connect(AC.destination);
+ var c=AC.createDynamicsCompressor();c.threshold.value=-16;c.knee.value=18;c.ratio.value=5;c.attack.value=.004;c.release.value=.22;master.disconnect();var lpF=AC.createBiquadFilter();lpF.type='lowpass';lpF.frequency.value=7000;lpF.Q.value=.6;master.connect(c);c.connect(lpF);lpF.connect(AC.destination);
  A.motor=novoMotor(true);A.rivais=[novoMotor()];
  A.assobio=AC.createOscillator();A.assobioG=AC.createGain();A.assobio.type='sine';A.assobioG.gain.value=0;A.assobio.connect(A.assobioG);A.assobioG.connect(master);A.assobio.start();
  A.skid2=loopNoise('bandpass',950,3.5);A.skid.f.frequency.value=1750;A.skid.f.Q.value=3.2;A.nitro.f.Q.value=.8;A.wind.f.Q.value=.35;A.wind.f.type='lowpass';
@@ -3593,7 +3593,7 @@ function audioUpdate(dt){
  A.wind.g.gain.setTargetAtTime(on?Math.min(.12,v*v*.05)*fx:0,t,.15);A.wind.f.frequency.setTargetAtTime(350+v*650,t,.15);
  var algumNitro=on&&(player.nit||(two&&karts[1].nit));A.nitro.g.gain.setTargetAtTime(algumNitro?.2*fx:0,t,.1);A.nitro.f.frequency.setTargetAtTime(algumNitro?1100+Math.sin(nowT*7)*120:500,t,.12);
  var derrapa=on&&(player.dr.on||player.spin>0),forca=derrapa?(player.spin>0?.075:.05)*clamp(v*1.4,.3,1)*(.85+.15*Math.sin(nowT*31))*fx:0;
- A.skid.g.gain.setTargetAtTime(forca*.55,t,.06);A.skid2.g.gain.setTargetAtTime(forca,t,.06);A.skid2.f.frequency.setTargetAtTime(880+Math.sin(nowT*13)*70,t,.05);
+ A.skid.g.gain.setTargetAtTime(forca*.3,t,.06);A.skid2.g.gain.setTargetAtTime(forca*.5,t,.06);A.skid2.f.frequency.setTargetAtTime(880+Math.sin(nowT*13)*70,t,.05);
  A.grav.g.gain.setTargetAtTime(on&&player.off&&v>.1?.14*Math.min(1,v)*fx:0,t,.06);
  var cx=player.x-standC.x,cz=player.z-standC.z,cd=Math.sqrt(cx*cx+cz*cz),cg=clamp(1-cd/260,0,1);
  A.crowd.g.gain.setTargetAtTime((.025+cg*cg*.14)*fx,t,.3);A.crowd2.g.gain.setTargetAtTime(cg*cg*.045*fx,t,.3);
@@ -7581,7 +7581,7 @@ function mnTela(nome){
  var T={
   jogar:{t:'<b>Jogar</b>',dois:1,cards:[
    {f:'casual',e:'🏁',n:'Casual',s:'Corrida rápida contra os rivais, no seu ritmo. Escolha pista, dificuldade e clima.',go:'JOGAR',a:function(){mnFecha();abrirCasual()}},
-   {f:'amigo',e:'🤝',n:'Partida com amigo',s:'Crie uma sala, passe o código de 4 letras e corram juntos.',go:'CHAMAR AMIGO',a:function(){mnFecha();onlAbrir()}}]},
+   {f:'amigo',e:'🌐',n:'Online',s:'Corrida rápida, partida com amigo, ranking, amigos, caixas e loja.',go:'ENTRAR',a:function(){mnFecha();mnAbrir('online')}}]},
   online:{t:'<b>Online</b>',cards:[
    {f:'rapida',e:'⚡',n:'Corrida rápida',s:'Entra numa sala aberta (até 4). Vale pontos no ranking.',go:'ENTRAR',a:function(){mnFecha();MN.ret=null;rqIniciar()}},
    {f:'amigo',e:'🤝',n:'Partida com amigo',s:'Sala com código para jogar com quem você chamar.',a:function(){mnFecha();MN.ret=null;onlAbrir()}},
@@ -7593,7 +7593,7 @@ function mnTela(nome){
 function mnAbrir(nome){try{var T=mnTela(nome);if(!T)return;MN.ret=null;var B=document.getElementById('mnB'),h='<div class="mnH"><h2>'+T.t+'</h2><button class="mnV" id="mnVolta">VOLTAR</button></div><div class="mnG'+(T.dois?' dois':'')+'">';
  T.cards.forEach(function(c,i){h+='<button class="mnC" data-i="'+i+'"><span class="ft" data-f="'+c.f+'"></span><span class="em">'+c.e+'</span><span class="tx"><b>'+c.n+'</b><small>'+c.s+'</small>'+(c.go?'<span class="go">'+c.go+'</span>':'')+'</span></button>'});
  B.innerHTML=h+'</div>';document.getElementById('mnT').className='on';
- document.getElementById('mnVolta').onclick=mnFecha;
+ document.getElementById('mnVolta').onclick=function(){mnFecha();if(nome==='online')mnAbrir('jogar')};
  Array.prototype.forEach.call(B.querySelectorAll('.mnC'),function(b){b.onclick=mnFazer(T.cards[+b.getAttribute('data-i')].a)});
  var vis={};T.cards.forEach(function(c){if(!vis[c.f]){vis[c.f]=1;mnFotoPede(c.f)}})}catch(e){}}
 
@@ -7601,7 +7601,7 @@ function mnAbrir(nome){try{var T=mnTela(nome);if(!T)return;MN.ret=null;var B=doc
 var _bindMenuMn=bindMenu;
 bindMenu=function(){_bindMenuMn();try{var g=function(i){return document.getElementById(i)};
  var j=g('jogar');if(j)j.onclick=function(){mnAbrir('jogar')};
- var o=g('onlM');if(o){o.onclick=function(){mnAbrir('online')};o.textContent='Online'}
+ var o=g('onlM');if(o){o.onclick=function(){mnAbrir('online')};o.textContent='Online';o.style.display='none'}
  var c=g('gfx');if(c)c.textContent='Configurações';
  ['recb','ctrlb','cxM','rkM'].forEach(function(i){var e=g(i);if(e)e.style.display='none'})}catch(e){}};
 /* ao fechar Ranking/Caixas/Amigos (que chamam showMenu), volta para o hub Online */
@@ -7632,6 +7632,52 @@ cfgMover=function(dx,dy){_cfgMoverMn(dx,dy);try{if(dy){var g=0;while(g++<80&&cfg
 /* quando a tela de opcoes abre (menu ou pausa): monta as abas e volta para a primeira */
 var MN_CFGV=false;
 setInterval(function(){try{var a=document.body.classList.contains('cfg');if(a&&!MN_CFGV){mnCfgInit();mnTab('g')}MN_CFGV=a}catch(e){}},250);
+/* ===== ATIVACAO + DEMO (Kart Turbo 3D) ===== */
+var KT_DEMO=true,KT_LINK='https://viniciusfelixchiquito15-collab.github.io/kart-turbo-3d/venda.html';
+function ktAparelho(){var a='';try{a=localStorage.getItem('kartTurboAparelho')||'';if(!a){a='AP'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('kartTurboAparelho',a)}}catch(e){a='AP'+Math.random().toString(36).slice(2,12)}return a}
+try{if(localStorage.getItem('kartTurboAtiv'))KT_DEMO=false;else if(sessionStorage.getItem('kartTurboDemo')==='1')KT_DEMO=true}catch(e){}
+function ktTela(titulo,html,fechavel){try{var o=document.getElementById('ktAt');if(!o){o=document.createElement('div');o.id='ktAt';
+ o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(5,8,20,.94);display:flex;align-items:center;justify-content:center;font-family:system-ui,Segoe UI,Arial,sans-serif;color:#fff;padding:16px;box-sizing:border-box';
+ ['pointerdown','pointerup','keydown','keyup','touchstart','touchend','click'].forEach(function(t){o.addEventListener(t,function(e){e.stopPropagation()})});
+ ['keydown','keyup'].forEach(function(t){addEventListener(t,function(e){if(document.getElementById('ktAt')){e.stopPropagation()}},true)});
+ document.body.appendChild(o)}
+ o.innerHTML='<div style="max-width:420px;width:100%;background:#12172b;border:2px solid #ffd60a;border-radius:18px;padding:22px;text-align:center"><div style="font-size:26px;font-weight:900;letter-spacing:1px">KART <span style="color:#ffd60a">TURBO</span> 3D</div><div style="font-size:18px;font-weight:700;margin:10px 0 6px">'+titulo+'</div>'+html+'</div>';o.style.display='flex'}catch(e){}}
+function ktFecha(){var o=document.getElementById('ktAt');if(o)o.style.display='none'}
+var KT_B='display:block;width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:800;margin:10px 0 0;cursor:pointer;';
+function ktInicio(msg){ktTela('Digite seu código de ativação',
+ '<input id="ktCod" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KT-XXXX-XXXX" style="width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:2px solid #2a3050;background:#0b0d17;color:#fff;font-size:18px;text-align:center;letter-spacing:2px;margin:10px 0 0">'+
+ '<div id="ktMsg" style="min-height:22px;margin:8px 0 0;font-size:14px;color:#ff8a80">'+(msg||'')+'</div>'+
+ '<button id="ktOk" style="'+KT_B+'background:#ff3b30;color:#fff">ATIVAR</button>'+
+ '<button id="ktDemo" style="'+KT_B+'background:#2a3050;color:#fff">JOGAR DEMO GRÁTIS</button>'+
+ '<button id="ktComprar" style="'+KT_B+'background:#25d366;color:#04230f">COMPRAR O JOGO (R$ 9,90)</button>');
+ var i=document.getElementById('ktCod');if(i)setTimeout(function(){try{i.focus()}catch(e){}},50);
+ document.getElementById('ktOk').onclick=ktAtivar;document.getElementById('ktCod').onkeydown=function(e){if(e.key==='Enter')ktAtivar()};
+ document.getElementById('ktDemo').onclick=function(){try{sessionStorage.setItem('kartTurboDemo','1')}catch(e){}KT_DEMO=true;ktFecha()};
+ document.getElementById('ktComprar').onclick=function(){try{window.open(KT_LINK,'_blank')}catch(e){location.href=KT_LINK}}}
+function ktAtivar(){var i=document.getElementById('ktCod'),m=document.getElementById('ktMsg'),c=(i&&i.value||'').trim().toUpperCase();
+ if(c.length<4){if(m)m.textContent='Digite o código que você recebeu.';return}
+ if(m){m.style.color='#cfd8ff';m.textContent='Conferindo…'}
+ rkFetch('/rest/v1/rpc/ativar_codigo',{method:'POST',body:JSON.stringify({p_codigo:c,p_aparelho:ktAparelho()})}).then(function(r){
+  if(r==='ok'){try{localStorage.setItem('kartTurboAtiv',c)}catch(e){}KT_DEMO=false;ktTela('Jogo ativado!','<p style="margin:10px 0 0;font-size:15px">Obrigado! A versão completa está liberada neste aparelho.</p><button id="ktVai" style="'+KT_B+'background:#ff3b30;color:#fff">JOGAR</button>');document.getElementById('ktVai').onclick=ktFecha}
+  else if(r==='limite'){if(m){m.style.color='#ff8a80';m.textContent='Este código já foi usado no máximo de aparelhos. Fale com o vendedor.'}}
+  else{if(m){m.style.color='#ff8a80';m.textContent='Código não encontrado. Confira e tente de novo.'}}
+ }).catch(function(){if(m){m.style.color='#ff8a80';m.textContent='Sem internet para ativar. Conecte e tente de novo (só na primeira vez).'}})}
+function ktBloqueio(oque){ktTela('Disponível na versão completa','<p style="margin:10px 0 0;font-size:15px;line-height:1.45">'+oque+'</p>'+
+ '<button id="ktA1" style="'+KT_B+'background:#ff3b30;color:#fff">TENHO UM CÓDIGO</button>'+
+ '<button id="ktA2" style="'+KT_B+'background:#25d366;color:#04230f">COMPRAR (R$ 9,90)</button>'+
+ '<button id="ktA3" style="'+KT_B+'background:#2a3050;color:#fff">VOLTAR</button>');
+ document.getElementById('ktA1').onclick=function(){ktInicio('')};document.getElementById('ktA2').onclick=function(){try{window.open(KT_LINK,'_blank')}catch(e){location.href=KT_LINK}};document.getElementById('ktA3').onclick=ktFecha}
+function ktChave(fn,oque){return function(){if(KT_DEMO){ktBloqueio(oque);return}return fn.apply(this,arguments)}}
+try{var _kt_comecar=comecar;comecar=function(){if(KT_DEMO&&(OP.modo===3||String((PISTAS[OP.trilha]||{}).curto||'').toUpperCase().indexOf('PRAIA')<0)){ktBloqueio('Na demo você joga só a pista <b>Praia Tropical</b>. As outras pistas e a Arrancada estão na versão completa.');return}return _kt_comecar.apply(this,arguments)};}catch(e){}
+try{carAbrir=ktChave(carAbrir,'O <b>Modo Carreira</b> está na versão completa.');}catch(e){}
+try{onlAbrir=ktChave(onlAbrir,'O <b>modo Online</b> (corrida com amigos) está na versão completa.');}catch(e){}
+try{onlCriar=ktChave(onlCriar,'O <b>modo Online</b> (corrida com amigos) está na versão completa.');}catch(e){}
+try{onlEntrar=ktChave(onlEntrar,'O <b>modo Online</b> (corrida com amigos) está na versão completa.');}catch(e){}
+try{rkAbrir=ktChave(rkAbrir,'O <b>Ranking online</b>, a loja e a corrida rápida estão na versão completa.');}catch(e){}
+try{amAbrir=ktChave(amAbrir,'O sistema de <b>Amigos</b> está na versão completa.');}catch(e){}
+try{var _kt_mn=mnAbrir;mnAbrir=function(n){if(KT_DEMO&&n==='online'){ktBloqueio('O <b>modo Online</b> (ranking, corrida rápida, amigos e loja) está na versão completa.');return}return _kt_mn.apply(this,arguments)};}catch(e){}
+function ktBoot(){try{if(!KT_DEMO)return;var s='';try{s=sessionStorage.getItem('kartTurboDemo')}catch(e){}if(s==='1')return;ktInicio('')}catch(e){}}
+if(document.body)setTimeout(ktBoot,50);else addEventListener('DOMContentLoaded',function(){setTimeout(ktBoot,50)});
 
 if(location.hash==='#app'){document.body.classList.add('app')}
 menuHTML=$('ov').firstChild.innerHTML;
