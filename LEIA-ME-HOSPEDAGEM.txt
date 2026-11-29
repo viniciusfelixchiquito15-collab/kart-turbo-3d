@@ -1,0 +1,47 @@
+COLOCAR O KART TURBO 3D NA INTERNET (para instalar no celular com icone)
+=========================================================================
+Vai ficar de graca, num endereco seu, e funciona no Chrome do Android.
+Quem abrir o link toca em "Instalar app" e o jogo vira um icone na tela,
+em tela cheia, como um app de verdade.
+
+Voce precisa de: um e-mail e uns 10 minutos.
+
+PASSO A PASSO
+1) Crie uma conta gratuita em https://github.com (botao "Sign up").
+   Escolha um nome de usuario simples, sem espacos. Exemplo: familiakart
+2) Depois de entrar, clique no "+" no canto de cima e em "New repository".
+   - Repository name: kart-turbo-3d
+   - Marque "Public" (publico)
+   - Clique em "Create repository".
+3) Na pagina que abrir, clique em "uploading an existing file"
+   (ou em "Add file" > "Upload files").
+4) Abra esta pasta (Hospedagem) e arraste PARA O NAVEGADOR os 5 arquivos:
+      index.html
+      manifest.webmanifest
+      sw.js
+      icone-192.png
+      icone-512.png
+   Espere terminar de enviar (o index.html e grande e demora um pouco).
+   Embaixo, clique no botao verde "Commit changes".
+5) Clique em "Settings" (engrenagem) do repositorio > "Pages" no menu da esquerda.
+   Em "Branch" escolha "main" e a pasta "/ (root)" e clique em "Save".
+6) Espere 1 a 3 minutos e recarregue a pagina. Vai aparecer o endereco:
+      https://SEU-USUARIO.github.io/kart-turbo-3d/
+   Esse e o link do jogo. Mande para quem quiser jogar.
+
+NO CELULAR (Android, Chrome)
+1) Abra o link acima no Chrome.
+2) Toque nos tres pontinhos do Chrome > "Instalar app" (ou "Adicionar a tela inicial").
+3) Pronto: o icone Kart Turbo aparece na tela. Abra por ele para ficar em tela cheia.
+
+ATUALIZAR O JOGO DEPOIS
+- Gere o jogo novo (eu faco), troque o index.html no repositorio
+  (abra o arquivo no GitHub > lapis/"Upload" > envie o novo > Commit).
+- Abra tambem o sw.js e mude o numero em  var VERSAO = 'kt3d-v1';  para v2, v3...
+  Isso faz o celular baixar a versao nova.
+
+OBSERVACOES
+- O progresso do jogo (carreira) fica guardado no proprio celular.
+  Se limpar os dados do Chrome ou desinstalar o app, o progresso some.
+- O repositorio e publico: qualquer pessoa com o link consegue abrir o jogo.
+- Se preferir nao usar internet, continue usando o JOGAR_NO_CELULAR.bat (so no Wi-Fi de casa).
