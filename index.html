@@ -2280,7 +2280,15 @@ $('snd').addEventListener('pointerdown',function(e){e.preventDefault();muted=!mu
 /* ---------- controles ---------- */
 function bind(id,k){var e=$(id);function dn(ev){ev.preventDefault();try{e.setPointerCapture(ev.pointerId)}catch(_){}key[k]=1;e.classList.add('on')}function up(ev){ev.preventDefault();if(k!=='I')key[k]=0;e.classList.remove('on')}
  e.addEventListener('pointerdown',dn);e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up);e.addEventListener('lostpointercapture',up);e.addEventListener('contextmenu',function(ev){ev.preventDefault()})}
-bind('bL','L');bind('bR','R');bind('bB','B');bind('bD','D');bind('bN','N');$('it0').addEventListener('pointerdown',function(ev){var d=ev.target&&ev.target.closest?ev.target.closest('.pd'):null;if(!d)return;var m=/\bp(\d)\b/.exec(d.className);if(!m)return;ev.preventDefault();kb[{oleo:'P2',pulso:'P4',escudo:'P3',foguete:'P1'}[BOTOES[+m[1]].p]]=1});
+bind('bL','L');bind('bR','R');bind('bB','B');bind('bD','D');// botoes de acrobacia no ar (so celular/toque): aparecem embaixo quando o carro esta voando
+(function(){var st=document.createElement('style');st.textContent='#truq{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;gap:8px;z-index:40;touch-action:none}#truq.on{display:flex}body.pc #truq{display:none!important}#truq b{min-width:clamp(78px,19vmin,120px);padding:clamp(10px,2.6vmin,16px) 8px;text-align:center;border:2px solid var(--c);background:rgba(12,20,45,.78);color:#fff;border-radius:14px;font:800 clamp(10px,2.8vmin,15px) system-ui,Arial;line-height:1.1;user-select:none;-webkit-user-select:none}#truq b i{display:block;font-style:normal;font-size:1.5em;color:var(--c)}#truq b.on{background:var(--c);color:#000}';document.head.appendChild(st);
+ var bar=document.createElement('div');bar.id='truq';var L=[['foguete','P1'],['escudo','P3'],['oleo','P2'],['pulso','P4']];
+ L.forEach(function(q){var t=TRUQUES[q[0]],b=document.createElement('b');b.style.setProperty('--c',t.c);b.innerHTML='<i>'+t.s+'</i>'+t.n;
+  b.addEventListener('pointerdown',function(ev){ev.preventDefault();kb[q[1]]=1;b.classList.add('on');setTimeout(function(){b.classList.remove('on')},250)});
+  b.addEventListener('contextmenu',function(ev){ev.preventDefault()});bar.appendChild(b)});
+ document.body.appendChild(bar);var ant=false;
+ setInterval(function(){var k=karts&&karts[0],on=!!(k&&k.hu>=0&&state==='race'&&k.voo&&!k.voo.truque&&!k.fora);if(on!==ant){ant=on;bar.classList.toggle('on',on)}},100)})();
+bind('bN','N');$('it0').addEventListener('pointerdown',function(ev){var d=ev.target&&ev.target.closest?ev.target.closest('.pd'):null;if(!d)return;var m=/\bp(\d)\b/.exec(d.className);if(!m)return;ev.preventDefault();kb[{oleo:'P2',pulso:'P4',escudo:'P3',foguete:'P1'}[BOTOES[+m[1]].p]]=1});
 // teclado: 1 jogador usa WASD ou setas; com 2, J1 = WASD e J2 = setas
 var TJ1={KeyA:'L',KeyD:'R',KeyW:'A',KeyS:'B',ShiftLeft:'D',KeyZ:'D',Space:'N',KeyN:'N',KeyE:'I',KeyC:'V',KeyQ:'V',KeyR:'M',Digit1:'P1',Digit2:'P2',Digit3:'P3',Digit4:'P4'};
 var TSOLO={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'A',ArrowDown:'B',ShiftRight:'D',Enter:'I'};
@@ -4831,12 +4839,12 @@ function cabecalho(aba){var L=classificacao(),p=L.indexOf('eu')+1;
  return '<div class="ctopo"><div><small>KART TURBO 3D · MODO CARREIRA</small><h1>LENDAS DO <b>ASFALTO</b></h1></div><div class="chip"><div><b>'+SV.nome+'</b><em>'+fama()+'</em></div>'+barraXp()+'<div class="din"><span>🪙 '+milhar(SV.dinheiro)+'</span><span>🏆 '+p+'º · '+SV.camp.tab.eu.pts+' pts</span><span>📣 '+milhar(SV.seg.eu)+'</span></div></div></div>'+
  (aba?'<div class="abas">'+[['mapa','📅 Calendário'],['tabela','📊 Tabela'],['rede',abaRede()],['garagem','🔧 Oficina'],['perfil','👤 Piloto'],['conquistas','🏅 Conquistas'],['historico','📋 Histórico']].map(function(a){return bot('aba',a[0],a[1],'aba'+(aba===a[0]?' ligado':''))}).join('')+bot('sair','','⏏ Menu','aba')+'</div>':'')}
 function carAbrir(){initAudio();SV=carreiraLer();ambienteCarreira();if(!SV){telaInicio();return}carroDaPista();telaCarregar('')}
-function telaInicio(){var h='<div class="inicio"><small>MODO CARREIRA</small><h1>LENDAS DO <b>ASFALTO</b></h1><p>Você é um piloto desconhecido, com um kart usado e 100 moedas. A temporada é por <b>pontos corridos</b>: '+calendario().length+' corridas, <b>sem revanche</b>. Quem somar mais pontos é o campeão.</p><p>Vença para ganhar <b>seguidores</b>: com bastante fama, você disputa o carro do chefão.</p>'+bot('nova','','COMEÇAR CARREIRA','cb grande')+bot('sair','','VOLTAR','cb')+'<p class="nota">O progresso é salvo sozinho. A carreira é para 1 jogador.'+(temCarreiraAntiga()?' Sua carreira antiga continua guardada.':'')+'</p></div>';
+function telaInicio(){var h='<div class="inicio"><small>MODO CARREIRA</small><h1>LENDAS DO <b>ASFALTO</b></h1><p>Você é um piloto desconhecido, com um kart usado e 100 moedas. A temporada é por <b>pontos corridos</b>: '+calendario().length+' corridas, <b>sem revanche</b>. Quem somar mais pontos é o campeão.</p><p>Vença para ganhar <b>seguidores</b>: com bastante fama, você disputa o carro do chefão.</p>'+bot('nova','','COMEÇAR CARREIRA','cb grande')+bot('slots','','👥 VER OUTROS SAVES','cb')+bot('sair','','VOLTAR','cb')+'<p class="nota">O progresso é salvo sozinho. A carreira é para 1 jogador.'+(temCarreiraAntiga()?' Sua carreira antiga continua guardada.':'')+'</p></div>';
  tela('inicio',h,carFechar,'nova:')}
 function telaCarregar(msg,confirma){var C=SV.camp,feitas=Object.keys(C.res).length;
  var h='<div class="inicio"><small>MODO CARREIRA · CARREGAR</small><h1>LENDAS DO <b>ASFALTO</b></h1><div class="painel salvo"><h3>JOGO SALVO</h3>'+
   [['Piloto',SV.nome],['Temporada',C.temp+' · '+TEMPORADAS[C.temp-1].n],['Corridas disputadas',feitas+' de '+calendario().length],['Pontos',C.tab.eu.pts],['Seguidores',milhar(SV.seg.eu)],['Moedas',milhar(SV.dinheiro)]].map(function(x){return '<p class="linha"><span>'+x[0]+'</span><b>'+x[1]+'</b></p>'}).join('')+'</div>'+
-  bot('carregar','','CONTINUAR','cb grande')+bot('excluir','',confirma?'APERTE DE NOVO PARA EXCLUIR':'Excluir save e começar de novo','cb perigo2')+bot('sair','','VOLTAR','cb')+
+  bot('carregar','','CONTINUAR','cb grande')+bot('slots','','👥 TROCAR PILOTO / NOVO SAVE','cb')+bot('excluir','',confirma?'APERTE DE NOVO PARA EXCLUIR':'Excluir save e começar de novo','cb perigo2')+bot('sair','','VOLTAR','cb')+
   '<p class="nota">'+(confirma?'<b>Atenção:</b> todo o progresso da carreira será apagado e não dá para desfazer.':'Excluir apaga todo o progresso da carreira.')+'</p></div>';
  CAREXCLUIR=confirma?1:0;tela('carregar',h,confirma?function(){telaCarregar('')}:carFechar,confirma?'excluir:':'carregar:')}
 function continuarSave(){CARTEMP=1;if(SV.camp.andando){var R=registrarSaida(SV.camp.andando);if(R){telaResultado(R);trava=performance.now()+900;return}}depoisDoTutorial()}
@@ -6627,6 +6635,24 @@ Object.keys(PERSONA).forEach(function(id){var R=RIVAIS[id],P=PERSONA[id];if(!R)r
 // nas noticias: o rival da foto comenta
 var _noticiaMostrarP=noticiaMostrar;
 noticiaMostrar=function(t,legenda,a,b){try{if(PERSONA_LIGADA&&b&&b[0]){var id=personaIdPorNome(b[0]),P=id&&PERSONA[id];if(P&&Math.random()<.75)legenda=legenda+'  “'+P.f[3]+'” — '+b[0]}}catch(_){}return _noticiaMostrarP.call(this,t,legenda,a,b)};
+// ===== varios saves de carreira (cada um com o nome do piloto); o save original continua intacto =====
+var SLOT0={ck:CK,ckb:CKB,ckir:CKIR},SLOT_N=0;
+function slotChaves(n){return n?{ck:SLOT0.ck+'_s'+n,ckb:SLOT0.ckb+'_s'+n,ckir:SLOT0.ckir+'_s'+n}:SLOT0}
+function aplicarSlot(n){SLOT_N=n;var c=slotChaves(n);CK=c.ck;CKB=c.ckb;CKIR=c.ckir}
+function slotLer(n){var c=slotChaves(n),r=null;[c.ck,c.ckb].some(function(k){try{r=carreiraValida(JSON.parse(localStorage.getItem(k)||'null'))}catch(_){r=null}return !!r});return r}
+try{aplicarSlot(parseInt(localStorage.getItem('kartTurboSlot')||'0',10)||0)}catch(_){}
+function slotVolta(){if(SV&&SV.camp)telaCarregar('');else telaInicio()}
+function telaSlots(){var h='<div class="inicio"><small>MODO CARREIRA · SAVES</small><h1>ESCOLHA SEU <b>PILOTO</b></h1><div class="painel salvo"><h3>SAVES GUARDADOS</h3>',achou=0;
+ for(var n=0;n<30;n++){var s=slotLer(n);if(!s)continue;achou++;var C=s.camp||{};
+  h+='<p class="linha"><span><b>'+(s.nome||'Piloto')+'</b>'+(n===SLOT_N?' (atual)':'')+' · Temp. '+(C.temp||1)+' · 🪙 '+milhar(s.dinheiro||0)+'</span>'+(n===SLOT_N?'':bot('usarslot',n,'JOGAR','cb'))+'</p>'}
+ if(!achou)h+='<p class="linha"><span>Nenhum save ainda.</span></p>';
+ h+='</div>'+bot('novoslot','','➕ NOVO SAVE (começar outra carreira)','cb grande')+bot('slotvolta','','VOLTAR','cb')+'<p class="nota">Os saves antigos não são apagados. Cada um aparece pelo nome do piloto.</p></div>';
+ tela('slots',h,slotVolta,'novoslot:')}
+function trocarSlot(n){try{localStorage.setItem('kartTurboSlot',String(n))}catch(_){}aplicarSlot(n);SV=carreiraLer();ambienteCarreira();if(!SV){telaInicio();return}carroDaPista();telaCarregar('')}
+ACOES.slots=function(){if(performance.now()<trava)return;telaSlots()};
+ACOES.slotvolta=function(){slotVolta()};
+ACOES.usarslot=function(v){if(performance.now()<trava)return;trocarSlot(parseInt(v,10)||0)};
+ACOES.novoslot=function(){if(performance.now()<trava)return;var n=1;while(n<30&&slotLer(n))n++;if(n>=30)return;try{localStorage.setItem('kartTurboSlot',String(n))}catch(_){}aplicarSlot(n);SV=null;ambienteCarreira();telaInicio()};
 /* =====================================================================
    GRAF_LUZ · acabamento de luz e cor do cenario (fase final)
    O jogo ja tem ceu com ciclo de hora, nuvens, bloom, vinheta, raios de sol e
