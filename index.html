@@ -6745,7 +6745,7 @@ function onlMapear(){var o=[];for(var s=0;s<4;s++)if(s!==ONL.slot)o.push(s);ONL.
  karts.forEach(function(k,q){var s=ONL.map[q];if(q===0){k.net=false;k.nq=0;return}var humano=!!ONL.ocupado[s];k.net=humano||!ONL.host;k.ai=!k.net;k.nq=q})}
 function onlTipos(){var n=caixas.length,t=[];for(var f=0;f<n;f+=4){var l=TIPOS.slice();for(var q=3;q>0;q--){var j=Math.floor(Math.random()*(q+1)),x=l[q];l[q]=l[j];l[j]=x}for(q=0;q<4&&f+q<n;q++)t.push(l[q])}return t}
 function onlNomes(){karts.forEach(function(k,q){var s=ONL.map[q],nm=ONL.nomes[s];if(ONL.ocupado[s]&&nm)k.n=nm})}
-function onlComeca(d){ONL.corrida=true;ONL.net={};OP.modo=0;if(d.hora!==undefined)OP.hora=d.hora;if(d.clima!==undefined)OP.clima=d.clima;onlMapear();
+function onlComeca(d){ONL_ABERTO=false;ONL.corrida=true;ONL.net={};OP.modo=0;if(d.hora!==undefined)OP.hora=d.hora;if(d.clima!==undefined)OP.clima=d.clima;onlMapear();
  try{$('ov').style.display='none'}catch(e){}startGame(1);if(state==='intro')pularAbertura();if(d.tipos)caixas.forEach(function(c,i){if(d.tipos[i])poeTipo(c,d.tipos[i])});onlNomes();onlUI()}
 function onlIr(d){onlComeca(d)}
 function onlIniciar(){if(!ONL.host||ONL.corrida)return;var d={t:'go',tipos:onlTipos(),hora:OP.hora,clima:OP.clima,cos:(ONL.cos=ONL.cos||[],ONL.cos[0]=(typeof rkCosMeu==='function'?rkCosMeu():null),ONL.cos)},mx=0;
@@ -6959,7 +6959,7 @@ var RK_ABERTO=false,RK_DADOS=null,RK_ERRO='',RK_CARREGANDO=false;
 function rkId(){var i='';try{i=localStorage.getItem('kartTurboRankId')||''}catch(e){}
  if(i.length<8){i='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,8);try{localStorage.setItem('kartTurboRankId',i)}catch(e){}}return i}
 function rkNome(){var n='';try{n=(ONL&&(ONL.nomes&&ONL.nomes[ONL.slot]||ONL.nome))||''}catch(e){}
- if(!n)try{n=localStorage.getItem('kartTurboRankNome')||''}catch(e){}
+ if(!n)try{n=localStorage.getItem('kartTurboRankNome')||localStorage.getItem('ktNome')||''}catch(e){}
  return String(n||'Piloto').slice(0,14)}
 function rkFetch(path,opt){opt=opt||{};var h={'apikey':RK_KEY,'Content-Type':'application/json'};
  return fetch(RK_URL+path,{method:opt.method||'GET',headers:h,body:opt.body}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j&&j.message)||('erro '+r.status));return j})})}
@@ -7187,7 +7187,7 @@ var _rkUIBaseU=rkUI;
 rkUI=function(){try{if(RK_ABERTO&&RK_VIEW==='loja'){rkluDesenha();return}}catch(e){RKLU.erro=String(e&&e.message||e);if(RKLU.el)RKLU.el.classList.remove('on');RKLU.on=false}
  if(!(RK_ABERTO&&RK_VIEW==='loja'))rkluFecha();_rkUIBaseU()};
 /* ===== CORRIDA RAPIDA DO RANKING: salas abertas (ate 4 por sala). Usa o Online (PeerJS) + lista de salas no Supabase ===== */
-var RQ={tHost:0,on:false,fase:'',code:'',t2:0,n2:0,tBusca:0,tHb:0,tEntrou:0,tRebusca:0,poll:null,aberta:false,msg:'',erro:false};
+var RQ={ruins:{},alvo:'',tHost:0,on:false,fase:'',code:'',t2:0,n2:0,tBusca:0,tHb:0,tEntrou:0,tRebusca:0,poll:null,aberta:false,msg:'',erro:false};
 function rqRpc(f,body){return rkFetch('/rest/v1/rpc/'+f,{method:'POST',body:JSON.stringify(body||{})})}
 function rqNome(){var n='';try{n=localStorage.getItem('ktNome')||''}catch(e){}return String(n||rkNome()||'Piloto').slice(0,14)}
 function rqOcup(){var n=0;for(var i=0;i<4;i++)if(ONL.ocupado[i])n++;return n}
@@ -7208,9 +7208,9 @@ function rqFalha(msg){rqParar();rqFecharSala();try{if(!ONL.corrida)onlFechar()}c
 function rqErroTxt(e){var m=String(e&&e.message||e||'');return /function|permission|schema|not found|404|relation|denied/i.test(m)?'Salas ainda não ativadas no servidor. Peça para ativar (script de salas no Supabase). O botão Online por código continua funcionando.':'Sem conexão com o servidor de salas. Verifique a internet e tente de novo.'}
 function rqBuscar(){RQ.fase='busca';RQ.msg='Procurando corrida…';RQ.tBusca=Date.now();rqUI();
  rqRpc('salas_abertas').then(function(l){if(!RQ.on||RQ.fase!=='busca')return;
-  var cods=(l||[]).map(function(x){return typeof x==='string'?x:(x&&(x.code||x.salas_abertas||Object.keys(x).map(function(k){return x[k]})[0]))||''}).filter(function(x){return/^[A-Z2-9]{4}$/.test(x)&&x!==RQ.code});
+  var cods=(l||[]).map(function(x){return typeof x==='string'?x:(x&&(x.code||x.salas_abertas||Object.keys(x).map(function(k){return x[k]})[0]))||''}).filter(function(x){return/^[A-Z2-9]{4}$/.test(x)&&x!==RQ.code&&!RQ.ruins[x]});
   if(cods.length)rqEntrar(cods[0]);else rqHospedar()}).catch(function(e){if(RQ.on)rqFalha(rqErroTxt(e))})}
-function rqEntrar(code){RQ.fase='entrando';RQ.msg='Entrando na sala '+code+'…';RQ.tEntrou=Date.now();rqUI();
+function rqEntrar(code){RQ.alvo=code;RQ.fase='entrando';RQ.msg='Entrando na sala '+code+'…';RQ.tEntrou=Date.now();rqUI();
  try{onlFechar()}catch(e){}ONL.msg='';try{onlEntrar(code,rqNome())}catch(e){rqBuscar()}}
 function rqHospedar(){RQ.fase='abrindo';RQ.msg='Abrindo uma sala…';rqUI();try{onlCriar(rqNome())}catch(e){rqFalha('Não consegui abrir a sala.');return}
  var t0=Date.now(),w=setInterval(function(){if(!RQ.on||RQ.fase!=='abrindo'){clearInterval(w);return}
@@ -7223,7 +7223,7 @@ function rqLoop(){if(!RQ.on)return;try{
  if(f==='entrando'){
   if(ONL.ativo&&!ONL.host){RQ.fase='guest';RQ.msg='Você entrou! Aguardando o anfitrião iniciar a corrida…';rqUI();return}
   var m=ONL.msg||'';
-  if((m&&m!=='Conectando…'&&m.indexOf('Carregando a pista')<0)||agora-RQ.tEntrou>9000){try{onlFechar()}catch(e){}ONL.msg='';rqBuscar()}
+  if((m&&m!=='Conectando…'&&m.indexOf('Carregando a pista')<0)||agora-RQ.tEntrou>9000){RQ.ruins[RQ.alvo]=1;try{onlFechar()}catch(e){}ONL.msg='';rqBuscar()}
   return}
  if(f==='guest'){if(!ONL.ativo){try{onlFechar()}catch(e){}ONL.msg='';rqBuscar()}else rqUI();return}
  if(f==='host'){var n=rqOcup();
@@ -7234,14 +7234,14 @@ function rqLoop(){if(!RQ.on)return;try{
   else if(agora-RQ.tHost>=15000){rqIniciarCorrida(n);return}
   else if(agora-RQ.tRebusca>=8000){RQ.tRebusca=agora;var meu=RQ.code;
    rqRpc('salas_abertas').then(function(l){if(!RQ.on||RQ.fase!=='host'||rqOcup()>1)return;
-    var o=(l||[]).map(function(x){return typeof x==='string'?x:(x&&(x.code||Object.keys(x).map(function(k){return x[k]})[0]))||''}).filter(function(x){return/^[A-Z2-9]{4}$/.test(x)&&x!==meu});
+    var o=(l||[]).map(function(x){return typeof x==='string'?x:(x&&(x.code||Object.keys(x).map(function(k){return x[k]})[0]))||''}).filter(function(x){return/^[A-Z2-9]{4}$/.test(x)&&x!==meu&&!RQ.ruins[x]});
     if(o.length){rqFecharSala();try{onlFechar()}catch(e){}ONL.msg='';rqEntrar(o[0])}}).catch(function(){})}
  }}catch(e){}}
 function rqIniciarCorrida(n){var c=RQ.code;RQ.fase='corrida';try{rqRpc('sala_atualizar',{p_code:c,p_n:n,p_estado:'corrida'}).catch(function(){})}catch(e){}
  try{onlIniciar()}catch(e){rqFalha('Não consegui iniciar a corrida.')}}
 function rqIniciar(){try{
  if(ONL.ativo||ONL.peer||ONL.corrida){RQ.erro=true;RQ.msg='Você já está numa sala online. Saia dela primeiro (botão SAIR) e tente de novo.';RQ.aberta=true;rqUI();return}
- RQ.on=true;RQ.erro=false;RQ.code='';RQ.aberta=true;try{ONL_ABERTO=false;onlUI()}catch(e){}
+ RQ.on=true;RQ.ruins={};RQ.erro=false;RQ.code='';RQ.aberta=true;try{ONL_ABERTO=false;onlUI()}catch(e){}
  clearInterval(RQ.poll);RQ.poll=setInterval(rqLoop,400);rqBuscar()}catch(e){rqFalha('Algo deu errado. Tente de novo.')}}
 /* ao sair da sala/online: fecha a sala no servidor */
 var _onlFecharRq=onlFechar;
