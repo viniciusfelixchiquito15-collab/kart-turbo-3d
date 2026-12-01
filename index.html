@@ -7746,6 +7746,113 @@ setInterval(function(){nvMostrar();try{nvPintar()}catch(e){}},150);
 /* celular: um toque pula a abertura da corrida */
 addEventListener('pointerdown',function(e){if(state==='intro'&&e.pointerType==='touch'){e.preventDefault();e.stopPropagation();pularAbertura()}},true);
 (function(){var s=document.querySelector('#cena small');if(s&&!document.body.classList.contains('pc'))s.textContent='Toque para pular'})();
+/* ===== CONTAS: apelido + senha; o progresso acompanha a pessoa em qualquer aparelho =====
+   Sem recuperacao de senha. Um aparelho conectado por vez. A senha nunca e guardada no aparelho. */
+var CT={aberto:false,modo:'inicio',msg:'',ok:false,ocupado:false,escolha:null,enviando:false,s:null};
+var CT_S='ktc_sessao',CT_ANTES='ktc_antes';
+// o que e do APARELHO (graficos, ativacao...) nao vai para a conta
+function ctDaConta(k){if(k==='ktNome')return true;if(k.indexOf('kartTurbo')!==0)return false;return !/^kartTurbo(Cfg|Ativ|Aparelho|Demo)$|^kartTurboCarreira\d*Ir/.test(k)}
+function ctColetar(){var o={},l=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(ctDaConta(k))l.push(k)}l.sort().forEach(function(k){o[k]=localStorage.getItem(k)})}catch(e){}return o}
+// se ficar grande demais, os fantasmas (replays) ficam so no aparelho
+function ctPacote(){var o=ctColetar();if(JSON.stringify(o).length>1200000)Object.keys(o).forEach(function(k){if(k.indexOf('kartTurboFantasma')===0)delete o[k]});return o}
+function ctTemProgresso(o){return Object.keys(o||{}).some(function(k){return /^kartTurbo(Carreira|Rec2|Caixas|RankLoja|Hall)/.test(k)})}
+function ctMarca(o){var s=JSON.stringify(Object.keys(o||{}).sort().map(function(k){return [k,o[k]]})),h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h+':'+s.length}
+function ctAplicar(o){var novo=o||{};Object.keys(ctColetar()).forEach(function(k){if(k.indexOf('kartTurboFantasma')!==0||!ctTemProgresso(novo))localStorage.removeItem(k)});Object.keys(novo).forEach(function(k){if(ctDaConta(k)&&typeof novo[k]==='string')localStorage.setItem(k,novo[k])})}
+function ctLer(){try{return JSON.parse(localStorage.getItem(CT_S)||'null')}catch(e){return null}}
+function ctGravar(s){CT.s=s;try{if(s)localStorage.setItem(CT_S,JSON.stringify(s));else localStorage.removeItem(CT_S)}catch(e){}}
+function ctRpc(f,b){return rkFetch('/rest/v1/rpc/'+f,{method:'POST',body:JSON.stringify(b||{})})}
+function ctErroRede(e){var m=String(e&&e.message||e||'');return /function|permission|schema|not found|404|relation|denied|could not/i.test(m)?'As contas ainda não foram ativadas no servidor.':'Sem conexão. Verifique a internet e tente de novo.'}
+function ctMotivo(m){return {ja_existe:'Esse apelido já tem. Escolha outro.',apelido:'Apelido: de 3 a 14 letras ou números, sem espaço e sem acento (pode usar _ ).',senha:'A senha precisa ter pelo menos 6 caracteres.',errado:'Apelido ou senha errados.',bloqueada:'Muitas senhas erradas. Espere 15 minutos.',espere:'Muitas contas criadas agora. Tente mais tarde.'}[m]||'Não deu certo. Tente de novo.'}
+// ---------- liberar o jogo completo ----------
+function ctLibera(s){if(s&&s.ativada){KT_DEMO=false;var a=document.getElementById('ktAt');if(a)a.style.display='none'}}
+function ctBloqueia(){var t=null;try{t=localStorage.getItem('kartTurboAtiv')}catch(e){}if(!t)KT_DEMO=true}
+// aparelho que tem codigo proprio "leva" a versao completa para a conta
+function ctLevaAtivacao(){var s=CT.s;if(!s||s.ativada)return;var c='';try{c=localStorage.getItem('kartTurboAtiv')||''}catch(e){}if(!c)return;
+ ctRpc('conta_ativar',{p_token:s.token,p_codigo:c,p_aparelho:ktAparelho()}).then(function(r){if(r&&r.ok&&CT.s){CT.s.ativada=true;ctGravar(CT.s);ctUI()}}).catch(function(){})}
+function ctCaiu(){if(!CT.s)return;ctGravar(null);ctBloqueia();CT.escolha=null;CT.msg='Sua conta entrou em outro aparelho. Entre de novo para continuar salvando aqui.';CT.ok=false;CT.modo='entrar';CT.avisar=1;ctBotao()}
+// ---------- sincronizar ----------
+function ctEnviar(){var s=CT.s;if(!s||CT.enviando||CT.escolha)return Promise.resolve(false);var p=ctPacote(),m=ctMarca(p);if(m===s.marca)return Promise.resolve(true);
+ CT.enviando=true;return ctRpc('conta_salvar',{p_token:s.token,p_save:p,p_versao:s.versao}).then(function(r){CT.enviando=false;if(!CT.s||CT.s.token!==s.token)return false;
+  if(r&&r.ok){CT.s.versao=r.versao;CT.s.marca=m;ctGravar(CT.s);return true}
+  if(r&&r.motivo==='sessao')ctCaiu();else if(r&&r.motivo==='conflito')ctConferir();return false}).catch(function(){CT.enviando=false;return false})}
+function ctRecarregar(){try{sessionStorage.setItem('ktc_aviso','Progresso da conta carregado!')}catch(e){}location.reload()}
+// junta o que veio do servidor com o que esta no aparelho, sem apagar nada sem perguntar
+function ctJuntar(r){var s=CT.s;if(!s)return;var local=ctPacote(),ml=ctMarca(local),remoto=r.save||null,mr=ctMarca(remoto||{});
+ s.ativada=!!r.ativada;ctGravar(s);ctLibera(s);ctLevaAtivacao();
+ if(!remoto||!ctTemProgresso(remoto)){s.versao=r.versao;s.marca='';ctGravar(s);ctEnviar().then(ctUI);return}
+ if(ml===mr){s.versao=r.versao;s.marca=ml;ctGravar(s);ctUI();return}
+ if(!ctTemProgresso(local)||ml===s.marca){s.versao=r.versao;s.marca=mr;ctGravar(s);ctAplicar(remoto);ctRecarregar();return}
+ CT.escolha={save:remoto,versao:r.versao};CT.aberto=true;CT.modo='escolha';ctUI()}
+function ctConferir(){var s=CT.s;if(!s||CT.escolha||CT.enviando)return;
+ ctRpc('conta_ver',{p_token:s.token}).then(function(v){if(!CT.s||CT.s.token!==s.token)return;if(!v||!v.ok){if(v&&v.motivo==='sessao')ctCaiu();return}
+  CT.s.ativada=!!v.ativada;ctGravar(CT.s);ctLibera(CT.s);ctLevaAtivacao();
+  if(v.versao===CT.s.versao){ctEnviar();return}
+  return ctRpc('conta_ler',{p_token:s.token}).then(function(r){if(r&&r.ok&&state==='menu')ctJuntar(r)})}).catch(function(){})}
+function ctEscolher(qual){var e=CT.escolha,s=CT.s;if(!e||!s)return;CT.escolha=null;s.versao=e.versao;CT.modo='inicio';
+ if(qual==='conta'){s.marca=ctMarca(e.save);ctGravar(s);ctAplicar(e.save);ctRecarregar()}else{s.marca='';ctGravar(s);ctEnviar().then(function(ok){CT.ok=ok;CT.msg=ok?'Pronto! O progresso deste aparelho foi salvo na conta.':'Não consegui salvar agora.';ctUI()});ctUI()}}
+// ---------- entrar, criar, sair ----------
+function ctValor(id){var e=document.getElementById(id);return e?e.value:''}
+function ctAcessar(criar){if(CT.ocupado)return;var a=ctValor('ctAp').trim(),p=ctValor('ctSe'),p2=criar?ctValor('ctSe2'):p;CT.ok=false;
+ if(!a||!p){CT.msg='Escreva o apelido e a senha.';ctUI();return}
+ if(criar&&!/^[A-Za-z0-9_]{3,14}$/.test(a)){CT.msg=ctMotivo('apelido');ctUI();return}
+ if(criar&&p.length<6){CT.msg=ctMotivo('senha');ctUI();return}
+ if(criar&&p!==p2){CT.msg='As duas senhas estão diferentes.';ctUI();return}
+ CT.ocupado=true;CT.msg='Conectando…';CT.ok=true;ctUI();
+ ctRpc(criar?'conta_criar':'conta_entrar',{p_apelido:a,p_senha:p}).then(function(r){CT.ocupado=false;
+  if(!r||!r.ok){CT.msg=ctMotivo(r&&r.motivo);CT.ok=false;ctUI();return}
+  try{localStorage.setItem(CT_ANTES,JSON.stringify(ctColetar()))}catch(e){}
+  ctGravar({token:r.token,apelido:r.apelido,versao:r.versao,ativada:!!r.ativada,marca:''});
+  Array.prototype.forEach.call(document.querySelectorAll('#ctCx input'),function(i){i.value=''});
+  CT.modo='inicio';CT.ok=true;CT.msg=criar?'Conta criada! Guarde sua senha: não tem como recuperar.':'Você entrou na conta.';ctUI();ctJuntar(r)
+ }).catch(function(e){CT.ocupado=false;CT.ok=false;CT.msg=ctErroRede(e);ctUI()})}
+// sair: salva na conta e devolve o aparelho como estava antes (bom para a casa de um amigo)
+function ctSair(forcar){var s=CT.s;if(!s||CT.ocupado)return;CT.ocupado=true;CT.msg='Salvando antes de sair…';CT.ok=true;ctUI();
+ ctEnviar().then(function(salvou){CT.ocupado=false;if(!CT.s)return;
+  if(!salvou&&!forcar){CT.ok=false;CT.msg='Não consegui salvar agora. Conecte à internet e tente de novo.';CT.semRede=1;ctUI();return}
+  var antes=null;try{antes=JSON.parse(localStorage.getItem(CT_ANTES)||'null')}catch(e){}
+  ctRpc('conta_sair',{p_token:s.token}).catch(function(){}).then(function(){ctGravar(null);if(antes)ctAplicar(antes);try{localStorage.removeItem(CT_ANTES);sessionStorage.setItem('ktc_aviso','Você saiu da conta.')}catch(e){}location.reload()})})}
+// ---------- tela ----------
+(function(){var st=document.createElement('style');st.textContent='#ctT{position:fixed;inset:0;z-index:2147483100;display:none;align-items:center;justify-content:center;background:rgba(5,9,22,.95);font-family:system-ui,Arial;color:#fff}#ctT.on{display:flex}#ctT .cx{width:min(92vw,420px);max-height:94vh;overflow:auto;padding:12px 18px;border-radius:16px;background:#0c1630;border:2px solid #4cc9f0;text-align:center;touch-action:pan-y}#ctT .cx *{touch-action:pan-y}#ctT h2{margin:0 0 4px;font-size:19px}#ctT p{margin:5px 0;font-size:13px;color:#cfe0ff}#ctT .m{color:#ff9a9a;font-weight:700}#ctT .m.ok{color:#7dffb0}#ctT input{width:100%;box-sizing:border-box;padding:9px;margin:3px 0;border-radius:10px;border:2px solid #31456e;background:#06101f;color:#fff;font-size:16px;text-align:center;user-select:text;-webkit-user-select:text}#ctT button{width:100%;margin:5px 0 0;padding:10px;border:0;border-radius:12px;font:800 15px system-ui;background:#1f6feb;color:#fff;cursor:pointer}#ctT button.v{background:#1f9d55}#ctT button.g{background:#2a3550}'+
+ // celular deitado: a tela de ativacao cabe inteira (e rola se precisar)
+ '@media (max-height:520px){#ktAt{align-items:flex-start!important;overflow:auto;touch-action:pan-y;padding:4px!important}#ktAt *{touch-action:pan-y}#ktAt>div{margin:auto;padding:6px 20px 10px!important}#ktAt>div>div{font-size:15px!important;margin:2px 0!important}#ktAt input{padding:7px!important;margin-top:4px!important;font-size:16px!important}#ktAt button{padding:8px!important;margin-top:5px!important;font-size:14px!important}#ktAt #ktMsg{min-height:16px!important;margin-top:3px!important}}';document.head.appendChild(st);
+ var p=document.createElement('div');p.id='ctT';p.innerHTML='<div class="cx" id="ctCx"></div>';document.body.appendChild(p);
+ ['pointerdown','pointerup','click','touchstart','touchend','keydown','keyup'].forEach(function(t){p.addEventListener(t,function(e){e.stopPropagation()})});
+ // o jogo nao pode "roubar" as teclas enquanto a pessoa digita
+ ['keydown','keyup','keypress'].forEach(function(t){window.addEventListener(t,function(e){if(!CT.aberto||!e.target||e.target.tagName!=='INPUT')return;e.stopImmediatePropagation();
+  if(t==='keydown'&&e.key==='Enter'&&(CT.modo==='entrar'||CT.modo==='criar')){e.preventDefault();ctAcessar(CT.modo==='criar')}},true)})})();
+function ctUI(){var p=document.getElementById('ctT'),c=document.getElementById('ctCx');if(!p||!c)return;p.className=CT.aberto?'on':'';ctBotao();if(!CT.aberto)return;
+ var guarda={};Array.prototype.forEach.call(c.querySelectorAll('input'),function(i){guarda[i.id]=i.value});
+ var h='<h2>👤 Minha conta</h2>',m=CT.msg?'<p class="m'+(CT.ok?' ok':'')+'">'+rkEsc(CT.msg)+'</p>':'';
+ if(CT.modo==='escolha')h+='<p><b>A conta e este aparelho têm progressos diferentes.</b> Qual você quer manter? O outro será substituído.</p><button class="v" id="ctUsaConta">USAR O DA CONTA</button><button id="ctUsaAqui">USAR O DESTE APARELHO</button>';
+ else if(CT.s)h+='<p>Conectado como <b>'+rkEsc(CT.s.apelido)+'</b></p><p>Seu progresso é salvo na internet enquanto você usa o jogo.<br>'+(CT.s.ativada?'✔ Versão completa liberada nesta conta.':'Esta conta ainda não tem a versão completa (precisa do código).')+'</p>'+m+'<button class="v" id="ctSinc">SALVAR AGORA</button><button id="ctSai">SAIR DA CONTA</button>'+(CT.semRede?'<button class="g" id="ctSaiF">SAIR SEM SALVAR</button>':'')+'<p>Na casa de um amigo, use SAIR DA CONTA quando terminar.</p><button class="g" id="ctX">FECHAR</button>';
+ else if(CT.modo==='criar'||CT.modo==='entrar'){var cr=CT.modo==='criar';
+  h+='<p>'+(cr?'<b>Guarde bem a senha: se perder, não tem como recuperar.</b> Use um apelido, não o seu nome completo.':'Entre com o seu apelido e senha.')+'</p><input id="ctAp" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Apelido"><input id="ctSe" type="password" maxlength="40" placeholder="Senha'+(cr?' (mínimo 6)':'')+'">'+(cr?'<input id="ctSe2" type="password" maxlength="40" placeholder="Repita a senha">':'')+m+'<button class="v" id="ctVai">'+(cr?'CRIAR CONTA':'ENTRAR')+'</button><button class="g" id="ctVoltar">VOLTAR</button>'}
+ else h+='<p>Com uma conta, seu progresso vai junto para outro celular ou PC.</p>'+m+'<button class="v" id="ctIrEntrar">ENTRAR</button><button id="ctIrCriar">CRIAR CONTA</button><button class="g" id="ctX">FECHAR</button>';
+ c.innerHTML=h;Object.keys(guarda).forEach(function(id){var i=document.getElementById(id);if(i)i.value=guarda[id]});
+ function liga(id,f){var b=document.getElementById(id);if(b)b.onclick=f}
+ liga('ctIrEntrar',function(){CT.modo='entrar';CT.msg='';ctUI()});liga('ctIrCriar',function(){CT.modo='criar';CT.msg='';ctUI()});
+ liga('ctVai',function(){ctAcessar(CT.modo==='criar')});liga('ctVoltar',function(){CT.modo='inicio';CT.msg='';ctUI()});liga('ctX',ctFechar);
+ liga('ctSai',function(){ctSair(false)});liga('ctSaiF',function(){ctSair(true)});
+ liga('ctSinc',function(){CT.msg='Salvando…';CT.ok=true;ctUI();ctEnviar().then(function(ok){CT.ok=ok;CT.msg=ok?'Progresso salvo na conta.':'Não consegui salvar agora.';ctUI()})});
+ liga('ctUsaConta',function(){ctEscolher('conta')});liga('ctUsaAqui',function(){ctEscolher('aqui')})}
+function ctAbrir(){CT.aberto=true;CT.msg='';CT.semRede=0;CT.modo=CT.escolha?'escolha':'inicio';ctUI()}
+function ctFechar(){CT.aberto=false;CT.msg='';var i=document.activeElement;if(i&&i.tagName==='INPUT')i.blur();ctUI();
+ // se a tela de ativacao era o unico acesso, ela volta
+ if(KT_DEMO){var s='';try{s=sessionStorage.getItem('kartTurboDemo')||''}catch(e){}var a=document.getElementById('ktAt');if(s!=='1'&&(!a||a.style.display==='none'))ktInicio('')}}
+function ctBotao(){var m=document.getElementById('ctM');if(m)m.textContent=CT.s?'Conta: '+CT.s.apelido:'Conta'}
+var _bindMenuCt=bindMenu;
+bindMenu=function(){_bindMenuCt();var ref=document.getElementById('gfx');if(ref&&!document.getElementById('ctM')){var b=document.createElement('button');b.className='it';b.id='ctM';ref.parentNode.insertBefore(b,ref)}var m=document.getElementById('ctM');if(m){m.onclick=function(){ctAbrir()};ctBotao()}};
+// botao "ja tenho conta" na tela de ativacao
+var _ktInicioCt=ktInicio;
+ktInicio=function(msg){_ktInicioCt(msg);var d=document.getElementById('ktDemo');if(d&&!document.getElementById('ktConta')){var b=document.createElement('button');b.id='ktConta';b.style.cssText=KT_B+'background:#1f6feb;color:#fff';b.textContent='JÁ TENHO CONTA';d.parentNode.insertBefore(b,d);b.onclick=function(){ctAbrir();CT.modo='entrar';ctUI()}}};
+// controle e botao VOLTAR tambem funcionam nesta tela
+var _nvTopoCt=nvTopo;
+nvTopo=function(){var e=nvAberta('ctT');if(e)return {n:'conta-'+CT.modo,raiz:e,voltar:function(){if(CT.modo==='escolha')return;var b=document.getElementById('ctVoltar')||document.getElementById('ctX');if(b)b.click()}};return _nvTopoCt()};
+// ---------- partida ----------
+CT.s=ctLer();ctLibera(CT.s);
+setTimeout(function(){if(state==='menu'&&ovMode==='menu'){bindMenu();marcar()}var a='';try{a=sessionStorage.getItem('ktc_aviso')||'';sessionStorage.removeItem('ktc_aviso')}catch(e){}if(a&&typeof cxToast==='function')cxToast(a);if(CT.s)ctConferir()},1200);
+var CT_N=0;setInterval(function(){if(state!=='menu'||document.hidden)return;if(CT.avisar){CT.avisar=0;CT.aberto=true;ctUI();return}if(!CT.s)return;if(++CT_N%4===0)ctConferir();else ctEnviar()},8000);
+document.addEventListener('visibilitychange',function(){if(document.hidden&&CT.s&&state==='menu')ctEnviar()});
 
 if(location.hash==='#app'){document.body.classList.add('app')}
 menuHTML=$('ov').firstChild.innerHTML;
