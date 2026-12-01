@@ -6968,7 +6968,9 @@ function rkNome(){var n='';try{n=(ONL&&(ONL.nomes&&ONL.nomes[ONL.slot]||ONL.nome
  if(!n)try{n=localStorage.getItem('kartTurboRankNome')||localStorage.getItem('ktNome')||''}catch(e){}
  return String(n||'Piloto').slice(0,14)}
 function rkFetch(path,opt){opt=opt||{};var h={'apikey':RK_KEY,'Content-Type':'application/json'};
- return fetch(RK_URL+path,{method:opt.method||'GET',headers:h,body:opt.body}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j&&j.message)||('erro '+r.status));return j})})}
+ return fetch(RK_URL+path,{method:opt.method||'GET',headers:h,body:opt.body}).then(function(r){
+  // algumas funcoes do servidor (abrir/atualizar/fechar sala) respondem vazio: isso e sucesso, nao erro
+  return r.text().then(function(txt){var j=null;if(txt)try{j=JSON.parse(txt)}catch(e){if(r.ok)throw new Error('resposta invalida do servidor')}if(!r.ok)throw new Error((j&&j.message)||('erro '+r.status));return j})})}
 function rkDivisao(p){return p>=1000?['Lendário','👑']:p>=600?['Platina','💎']:p>=300?['Ouro','🥇']:p>=100?['Prata','🥈']:['Bronze','🥉']}
 function rkEnviar(pos,n,bots){return rkFetch('/rest/v1/rpc/registrar_resultado',{method:'POST',body:JSON.stringify({p_id:rkId(),p_nome:rkNome(),p_pos:pos,p_n:n,p_bots:bots|0})})}
 function rkFim(){try{
