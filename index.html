@@ -7140,7 +7140,28 @@ function rkluMonta(sc,cfg,antigoCar,antigoGlow){if(antigoCar){sc.remove(antigoCa
  var m=buildKart(cfg,'kart');if(m.sombra)m.sombra.visible=false;m.g.position.set(0,.14,0);if(m.pv)m.pv.rotation.y=0;sc.add(m.g);return {car:m,glow:rkluGlow(sc,cfg.neon,antigoGlow)}}
 function rkluRt(w,h){var rt=new THREE.WebGLRenderTarget(w,h);if(THREE.sRGBEncoding)rt.texture.encoding=THREE.sRGBEncoding;return rt}
 function rkluLe(rt,w,h,px){var old=renderer.getRenderTarget(),oa=renderer.autoClear;renderer.setRenderTarget(rt);renderer.autoClear=true;return {old:old,oa:oa}}
-function rkluStage(){try{if(!RKLU.cena3d)return;var cv=RKLU.cv;if(!cv)return;
+/* palco ao vivo: renderer proprio desenhando DIRETO no canvas (tela x devicePixelRatio, com antialias). Sem readPixels. */
+function rkluRenderer(cv){if(RKLU.gl3!==undefined)return RKLU.gl3;
+ try{var r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'});
+  r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=renderer.toneMapping;r.toneMappingExposure=renderer.toneMappingExposure;r.physicallyCorrectLights=renderer.physicallyCorrectLights;
+  cv.addEventListener('webglcontextlost',function(e){e.preventDefault()});
+  cv.addEventListener('webglcontextrestored',function(){RKLU.W=0});
+  RKLU.gl3=r}catch(e){RKLU.gl3=null;RKLU.erro=String(e&&e.message||e)}
+ return RKLU.gl3}
+function rkluCena(){if(!RKLU.sc)RKLU.sc=rkluGaragem();
+ var f=RKLU.foco,cfg=rkluCfg(f&&f.aba,f&&f.id),key=[cfg.col,cfg.raio,cfg.neon,cfg.kit].join();
+ if(key!==RKLU.carKey){var r=rkluMonta(RKLU.sc,cfg,RKLU.car,RKLU.glow);RKLU.car=r.car;RKLU.glow=r.glow;RKLU.carKey=key}
+ var a=RKLU.ang,d=9.6;RKLU.cam.position.set(Math.sin(a)*d*.62,3.3,Math.cos(a)*d);RKLU.cam.lookAt(0,.95,0);
+ if(RKLU.car)RKLU.car.g.rotation.y=0}
+function rkluStage(){var cv=RKLU.cv;if(!RKLU.cena3d||!cv)return;var r=rkluRenderer(cv);if(!r){rkluStageCopia();return}
+ try{var cw=cv.clientWidth||320,ch=cv.clientHeight||240,pr=Math.min(window.devicePixelRatio||1,2),max=MOB?2.2e6:3.7e6;if(cw*ch*pr*pr>max)pr=Math.sqrt(max/(cw*ch));
+  if(cw!==RKLU.W||ch!==RKLU.H||pr!==RKLU.pr){r.setPixelRatio(pr);r.setSize(cw,ch,false);RKLU.W=cw;RKLU.H=ch;RKLU.pr=pr;if(!RKLU.cam)RKLU.cam=new THREE.PerspectiveCamera(34,cw/ch,.1,80);RKLU.cam.aspect=cw/ch;RKLU.cam.updateProjectionMatrix()}
+  rkluCena();r.render(RKLU.sc,RKLU.cam)}catch(e){RKLU.cena3d=false;RKLU.erro=String(e&&e.message||e)}}
+// enquanto a garagem cobre a tela, o jogo atras nao precisa ser desenhado (era o que mais pesava)
+var _renderFrameRklu=renderFrame;
+renderFrame=function(){if(RKLU.on&&RKLU.gl3&&RKLU.cena3d)return;_renderFrameRklu()};
+// reserva (aparelho sem um 2o contexto WebGL): o caminho antigo, copiando a imagem
+function rkluStageCopia(){try{var cv=RKLU.cv;
  var cw=cv.clientWidth||320,ch=cv.clientHeight||240,W=Math.max(220,Math.min(420,Math.round(cw*.75))),H=Math.max(150,Math.min(320,Math.round(W*ch/cw)));
  if(W!==RKLU.W||H!==RKLU.H||!RKLU.rt){if(RKLU.rt)RKLU.rt.dispose();RKLU.rt=rkluRt(W,H);RKLU.W=W;RKLU.H=H;cv.width=W;cv.height=H;RKLU.ctx=cv.getContext('2d');RKLU.px=new Uint8Array(W*H*4);RKLU.img=new ImageData(new Uint8ClampedArray(RKLU.px.buffer),W,H);RKLU.offc=document.createElement('canvas');RKLU.offc.width=W;RKLU.offc.height=H;RKLU.off=RKLU.offc.getContext('2d');RKLU.cam=new THREE.PerspectiveCamera(34,W/H,.1,80)}
  if(!RKLU.sc)RKLU.sc=rkluGaragem();
@@ -7150,18 +7171,18 @@ function rkluStage(){try{if(!RKLU.cena3d)return;var cv=RKLU.cv;if(!cv)return;
  if(RKLU.car)RKLU.car.g.rotation.y=0;
  var o=rkluLe(RKLU.rt);renderer.render(RKLU.sc,RKLU.cam);renderer.readRenderTargetPixels(RKLU.rt,0,0,W,H,RKLU.px);renderer.setRenderTarget(o.old);renderer.autoClear=o.oa;
  RKLU.off.putImageData(RKLU.img,0,0);var c=RKLU.ctx;c.save();c.translate(0,H);c.scale(1,-1);c.drawImage(RKLU.offc,0,0);c.restore()}catch(e){RKLU.cena3d=false;RKLU.erro=String(e&&e.message||e)}}
-function rkluLoop(){clearTimeout(RKLU.tm);if(!RKLU.on||!RKLU.cena3d)return;
- if(!document.hidden){var t0=performance.now();if(!RKLU.drag)RKLU.ang+=.014;rkluStage();var dt=performance.now()-t0;RKLU.ms=RKLU.ms*.7+dt*.3;
-  if(RKLU.ms>110){RKLU.estatico=true;return}}
- RKLU.tm=setTimeout(rkluLoop,Math.max(66,RKLU.ms*1.8))}
+function rkluLoop(){cancelAnimationFrame(RKLU.tm);var antes=0;if(!RKLU.on||!RKLU.cena3d)return;
+ RKLU.tm=requestAnimationFrame(function passo(t){if(!RKLU.on||!RKLU.cena3d)return;RKLU.tm=requestAnimationFrame(passo);
+  var dt=antes?Math.min(.1,(t-antes)/1000):0;
+  if(!RKLU.gl3&&antes&&dt<.066)return;   // caminho de reserva: no maximo 15 por segundo
+  antes=t;if(!RKLU.drag)RKLU.ang+=dt*.38;
+  var t0=performance.now();rkluStage();RKLU.ms=RKLU.ms*.9+(performance.now()-t0)*.1})}
 /* ---------- fotos dos cartoes (uma por vez) ---------- */
-function rkluFoto(cfg,aba){try{var W=480,H=300;if(!RKLU.tsc){var sc=new THREE.Scene();sc.background=new THREE.Color(0x141d34);sc.add(new THREE.HemisphereLight(0xdfe8ff,0x303848,1.5));var dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(6,9,7);sc.add(dl);
-  var ch=new THREE.Mesh(new THREE.CircleGeometry(7,40),new THREE.MeshBasicMaterial({color:0x232d4a}));ch.rotation.x=-Math.PI/2;ch.position.y=.01;sc.add(ch);RKLU.tsc=sc;RKLU.tcam=new THREE.PerspectiveCamera(30,W/H,.1,80);RKLU.trt=rkluRt(W,H)}
+function rkluFoto(cfg,aba){try{var W=640,H=400;if(!RKLU.tsc){var sc=new THREE.Scene();sc.background=new THREE.Color(0x141d34);sc.add(new THREE.HemisphereLight(0xdfe8ff,0x303848,1.5));var dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(6,9,7);sc.add(dl);
+  var ch=new THREE.Mesh(new THREE.CircleGeometry(7,40),new THREE.MeshBasicMaterial({color:0x232d4a}));ch.rotation.x=-Math.PI/2;ch.position.y=.01;sc.add(ch);RKLU.tsc=sc;RKLU.tcam=new THREE.PerspectiveCamera(30,W/H,.1,80)}
  var r=rkluMonta(RKLU.tsc,cfg,RKLU.tcar,RKLU.tglow);RKLU.tcar=r.car;RKLU.tglow=r.glow;var cam=RKLU.tcam;
  if(aba==='r'){cam.fov=30;cam.position.set(3.9,1.15,4.1);cam.updateProjectionMatrix();cam.lookAt(.9,.5,1.1)}else if(aba==='n'){cam.fov=34;cam.position.set(5.2,1.5,7);cam.updateProjectionMatrix();cam.lookAt(0,.4,0)}else{cam.fov=30;cam.position.set(5.4,2.6,7.4);cam.updateProjectionMatrix();cam.lookAt(0,.75,0)}
- var o=rkluLe(RKLU.trt);renderer.render(RKLU.tsc,cam);var px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(RKLU.trt,0,0,W,H,px);renderer.setRenderTarget(o.old);renderer.autoClear=o.oa;
- var soma=0;for(var i=0;i<px.length;i+=64)soma+=px[i]+px[i+1]+px[i+2];if(soma<300)return '';
- var cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d'),im=x.createImageData(W,H);for(var y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(im,0,0);return cv.toDataURL('image/jpeg',.88)}catch(e){return ''}}
+ return ktFotoHD(RKLU.tsc,cam,W,H,.9)}catch(e){return ''}}
 function rkluFotoKey(aba,id){var c=rkluCfg(aba,id);return aba+'|'+[c.col,c.raio,c.neon,c.kit].join()}
 function rkluFila(){if(RKLU.filaOn)return;RKLU.filaOn=true;(function passo(){if(!RKLU.on||!RKLU.fila.length||!RKLU.cena3d){RKLU.filaOn=false;return}
  var j=RKLU.fila.shift();if(j.tok!==RKLU.tok){setTimeout(passo,0);return}
@@ -7190,7 +7211,7 @@ function rkluDesenha(){var p=rkluEl(),o=rklLer(),dv;
  document.getElementById('rklV').onclick=function(){RK_VIEW='rank';rkUI()};document.getElementById('rklX').onclick=function(){RK_ABERTO=false;RK_VIEW='rank';rkUI();try{showMenu()}catch(e){}};
  rkluInfo(o);var ja=RKLU.on;RKLU.on=true;p.classList.add('on');RKLU.carKey='';RKLU.estatico=false;
  setTimeout(function(){rkluStage();rkluLoop();rkluFila()},30)}
-function rkluFecha(){RKLU.on=false;clearTimeout(RKLU.tm);if(RKLU.el)RKLU.el.classList.remove('on')}
+function rkluFecha(){RKLU.on=false;cancelAnimationFrame(RKLU.tm);if(RKLU.el)RKLU.el.classList.remove('on')}
 var _rkUIBaseU=rkUI;
 rkUI=function(){try{if(RK_ABERTO&&RK_VIEW==='loja'){rkluDesenha();return}}catch(e){RKLU.erro=String(e&&e.message||e);if(RKLU.el)RKLU.el.classList.remove('on');RKLU.on=false}
  if(!(RK_ABERTO&&RK_VIEW==='loja'))rkluFecha();_rkUIBaseU()};
@@ -7700,34 +7721,69 @@ function nvTopo(){var e;
  if((e=nvAberta('cxT')))return {n:'caixas',raiz:e,voltar:function(){nvClique('cxX')}};
  if((e=nvAberta('mnT')))return {n:'cartoes',raiz:e,voltar:function(){nvClique('mnVolta')}};
  return null}
-function nvItens(raiz){return Array.prototype.filter.call(raiz.querySelectorAll('button,input'),function(b){if(b.disabled)return false;var r=b.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(b).visibility!=='hidden'})}
-function nvChave(b){return b.id||[b.getAttribute('data-i'),b.getAttribute('data-t'),b.getAttribute('data-aba'),b.getAttribute('data-ac'),b.getAttribute('data-rm'),b.getAttribute('data-en'),b.textContent.trim()].join('|')}
+// na loja do ranking os cartoes dos itens sao DIV.cd, nao botoes: tambem entram na navegacao
+function nvItens(raiz){return Array.prototype.filter.call(raiz.querySelectorAll(raiz.id==='rklT'?'button,input,.cd':'button,input'),function(b){if(b.disabled)return false;var r=b.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(b).visibility!=='hidden'})}
+function nvChave(b){if(b.classList.contains('cd'))return 'cd|'+b.getAttribute('data-id');return b.id||[b.getAttribute('data-i'),b.getAttribute('data-t'),b.getAttribute('data-aba'),b.getAttribute('data-ac'),b.getAttribute('data-rm'),b.getAttribute('data-en'),b.textContent.trim()].join('|')}
 // as telas se redesenham sozinhas: reencontra o item marcado pela "chave"
 function nvAtual(t){var l=nvItens(t.raiz);if(!l.length)return {l:l,i:-1};
  if(NV.tela!==t.n){NV.tela=t.n;NV.el=null;NV.chave='';NV.i=0;var p=-1;l.forEach(function(b,k){if(p<0&&!/mnVolta|X$/.test(b.id))p=k});NV.i=Math.max(0,p)}
  var i=l.indexOf(NV.el);if(i<0&&NV.chave)l.forEach(function(b,k){if(i<0&&nvChave(b)===NV.chave)i=k});
+ // loja: ao abrir, ou se o item sumiu/desativou (ex.: comprou e o botao virou EM USO), volta ao cartao em previa
+ if(t.n==='loja'&&(i<0||!NV.chave))i=nvLjCartao(l);
  if(i<0)i=Math.min(NV.i,l.length-1);NV.i=i;NV.el=l[i];NV.chave=nvChave(l[i]);return {l:l,i:i}}
 function nvPintar(){var t=nvTopo(),alvo=null;if(NV.pad)NV.usando=true;if(t&&NV.usando){var a=nvAtual(t);if(a.i>=0)alvo=a.l[a.i]}
  Array.prototype.forEach.call(document.querySelectorAll('.nvSel'),function(b){if(b!==alvo)b.classList.remove('nvSel')});
  if(alvo&&!alvo.classList.contains('nvSel'))alvo.classList.add('nvSel');return alvo}
-function nvMover(t,dx,dy){var estava=NV.usando&&NV.tela===t.n;NV.usando=true;var a=nvAtual(t);if(a.i<0)return;
- if(estava){var r0=a.l[a.i].getBoundingClientRect(),x0=r0.left+r0.width/2,y0=r0.top+r0.height/2,melhor=-1,nota=1e12;
+/* ---------- loja do ranking: mapa fixo  abas / grade de 2 colunas / botao comprar-usar / rodape ---------- */
+function nvLjCartao(l){var p=-1,f=-1;l.forEach(function(b,k){if(b.classList.contains('cd')){if(p<0)p=k;if(f<0&&b.classList.contains('foco'))f=k}});return f>=0?f:p}
+function nvLjMover(l,i,dx,dy){var b=l[i],cds=l.filter(function(x){return x.classList.contains('cd')});
+ function em(el){return l.indexOf(el)}
+ function ou(){for(var q=0;q<arguments.length;q++)if(arguments[q]>=0)return arguments[q];return i}
+ var go=em(document.getElementById('rklGo')),V=em(document.getElementById('rklV')),X=em(document.getElementById('rklX')),card=nvLjCartao(l);
+ var abas=l.filter(function(x){return x.hasAttribute('data-aba')}),aba=em(abas.filter(function(x){return x.classList.contains('on')})[0]);
+ if(b.classList.contains('cd')){var c=cds.indexOf(b),n=cds.length;
+  if(dy<0)return c>=2?em(cds[c-2]):ou(aba);
+  if(dy>0){if(c+2<n)return em(cds[c+2]);if(Math.floor(c/2)<Math.floor((n-1)/2))return em(cds[n-1]);return ou(c%2?X:V,V)}
+  if(dx>0)return c%2===0&&c+1<n?em(cds[c+1]):i;
+  return c%2?em(cds[c-1]):ou(go)}
+ if(b.hasAttribute('data-aba')){var a=abas.indexOf(b);
+  if(dx)return abas[a+dx]?em(abas[a+dx]):(dx<0?ou(go):i);
+  return dy>0?ou(card,V):i}
+ if(b.id==='rklGo'){if(dx>0||dy<0)return ou(card,aba);if(dy>0)return ou(V);return i}
+ if(b.id==='rklV'){if(dy<0)return ou(card,aba);if(dx>0)return ou(X);if(dx<0)return ou(go);return i}
+ if(b.id==='rklX'){if(dy<0)return ou(card,aba);if(dx<0)return ou(V);return i}
+ return ou(card)}
+function nvIr(l,k){NV.i=k;NV.el=l[k];NV.chave=nvChave(l[k])}
+function nvRolar(){var s=nvPintar();if(s)try{s.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
+// sai do campo de texto quando a marca vai para outro item
+function nvSoltaCampo(){var f=document.activeElement;if(f&&f.tagName==='INPUT'&&f!==NV.el)f.blur()}
+function nvMover(t,dx,dy){var estava=NV.usando&&NV.tela===t.n;if(t.n==='loja'&&!estava)NV.tela='';NV.usando=true;var a=nvAtual(t);if(a.i<0)return;
+ if(estava&&t.n==='loja'){var k=nvLjMover(a.l,a.i,dx,dx?0:dy);if(k!==a.i){nvIr(a.l,k);
+   // entrar num cartao ja mostra o carro/pintura no palco 3D
+   if(NV.el.classList.contains('cd'))NV.el.click()}}
+ else if(estava){var r0=a.l[a.i].getBoundingClientRect(),x0=r0.left+r0.width/2,y0=r0.top+r0.height/2,melhor=-1,nota=1e12;
   a.l.forEach(function(b,k){if(k===a.i)return;var r=b.getBoundingClientRect(),x=r.left+r.width/2-x0,y=r.top+r.height/2-y0,frente=dx?x*dx:y*dy,lado=Math.abs(dx?y:x);
    if(frente<8)return;if(dx&&lado>Math.max(r.height,r0.height))return;var v=frente+lado*(dx?3:.6);if(v<nota){nota=v;melhor=k}});
   if(melhor<0)melhor=(a.i+((dx||dy)>0?1:-1)+a.l.length)%a.l.length;
-  NV.i=melhor;NV.el=a.l[melhor];NV.chave=nvChave(NV.el)}
- var s=nvPintar();if(s)try{s.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
-function nvOk(t){NV.usando=true;var a=nvAtual(t);if(a.i<0)return;var b=a.l[a.i];if(b.tagName==='INPUT')b.focus();else b.click();setTimeout(nvPintar,60)}
+  nvIr(a.l,melhor)}
+ nvRolar();nvSoltaCampo()}
+function nvOk(t){if(t.n==='loja'&&!(NV.usando&&NV.tela===t.n))NV.tela='';NV.usando=true;var a=nvAtual(t);if(a.i<0)return;var b=a.l[a.i];
+ // A num cartao: mostra a previa e leva ao botao comprar/usar (a compra so acontece num segundo A)
+ if(b.classList.contains('cd')){b.click();var l=nvItens(t.raiz),g=l.indexOf(document.getElementById('rklGo'));if(g>=0)nvIr(l,g);nvRolar();return}
+ if(b.tagName==='INPUT')b.focus();else b.click();setTimeout(nvPintar,60)}
 var _modoUINv=modoUI;
 modoUI=function(){if(state!=='race'&&state!=='count'&&nvTopo())return 'telaFrente';return _modoUINv()};
 var _uiMoverNv=uiMover;uiMover=function(dx,dy){NV.pad=true;var t=nvTopo();if(t){nvMover(t,dx,dx?0:dy);return}return _uiMoverNv(dx,dy)};
 var _uiOkNv=uiOk;uiOk=function(){NV.pad=true;var t=nvTopo();if(t){nvOk(t);return}return _uiOkNv()};
 var _uiVoltarNv=uiVoltar;uiVoltar=function(){var t=nvTopo();if(t){t.voltar();setTimeout(nvPintar,60);return}return _uiVoltarNv()};
 // teclado: setas e Enter tambem ficam na tela da frente
-addEventListener('keydown',function(e){var t=nvTopo();if(!t||t.n==='ativ'||state==='race'||state==='count')return;if(e.target&&e.target.tagName==='INPUT')return;
+addEventListener('keydown',function(e){var t=nvTopo();if(!t||t.n==='ativ'||state==='race'||state==='count')return;
+ if(e.target&&e.target.tagName==='INPUT'){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown'&&e.key!=='Escape')return;// a marca parte do proprio campo
+  var li=nvItens(t.raiz),ki=li.indexOf(e.target);if(ki>=0){NV.tela=t.n;NV.usando=true;nvIr(li,ki)}
+  e.target.blur();if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();return}}
  var d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
  if(d){e.preventDefault();e.stopImmediatePropagation();nvMover(t,d[0],d[1])}
- else if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();nvOk(t)}},true);
+ else if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)nvOk(t)}},true);
 addEventListener('pointerdown',function(e){if(!e.isTrusted)return;NV.pad=false;NV.usando=false;nvPintar()},true);
 /* botao VOLTAR para quem joga no toque */
 (function(){var st=document.createElement('style');st.textContent=
@@ -8160,6 +8216,41 @@ function vnOficina(O){var g=O.g,feitos={},mats={};
  bx(verm,10.4,1.15,4.9,2.1,1.7,1.2);for(var q=0;q<4;q++){bx(aco,10.4,.62+q*.38,5.53,1.7,.07,.07)}[-.8,.8].forEach(function(d){anel(preto,10.4+d,.2,5.4,.16,.09,0,0)});amortecedor(9.8,2.6,4.9,1.1);disco(10.9,2.55,4.9,.5,.5)}
 try{var _construirOficinaVN=construirOficina;construirOficina=function(){var novo=!OFICINA,O=_construirOficinaVN();if(VN_LIGADO&&novo&&O&&!O.vn){O.vn=true;try{vnOficina(O)}catch(e){console.error('oficina nova: '+(e&&e.stack||e))}}return O}}catch(e){console.error(e)}
 var _oficinaPassoVN=oficinaPasso;oficinaPasso=function(){_oficinaPassoVN();if(CARG&&VN_LIGADO){gotas.visible=false;flocos.visible=false}};
+// ---------- carro sem lataria: protege as pecas compartilhadas ----------
+// As geometrias do vnGeometria ficam em cache e dividem os mesmos buffers (posicao, normal, indice) entre as cores.
+// trocarModelo e rkluDescarta davam dispose() nelas: o three apagava os buffers da placa e as outras pecas
+// que usavam os mesmos buffers sumiam (sobravam so as pecas soltas). Peca em cache nao se descarta.
+var _vnGeometriaFixa=vnGeometria;
+vnGeometria=function(g,chaveCor,pintar){var geo=_vnGeometriaFixa(g,chaveCor,pintar);if(!geo.userData.vnFixa){geo.userData.vnFixa=true;geo.dispose=function(){}}return geo};
+// as que ja foram criadas antes deste ponto tambem
+Object.keys(VN_GEO).forEach(function(k){VN_GEO[k].forEach(function(g){Object.keys(g.cores).forEach(function(c){var geo=g.cores[c];geo.userData.vnFixa=true;geo.dispose=function(){}})})});
+// ---------- oficina leve e nitida ----------
+function vnNaOficina(){return !!(CARG&&state==='menu'&&ovMode==='car'&&OFICINA&&OFICINA.g.visible)}
+// a pista inteira ficava sendo desenhada junto com a oficina (que fica la no alto): esconde so durante o desenho
+var _renderFrameOf=renderFrame;
+renderFrame=function(){if(!vnNaOficina())return _renderFrameOf();
+ var some=[],f=scene.children,meu=karts[0].m.g;
+ for(var i=0;i<f.length;i++){var o=f[i];if(o.visible&&o!==OFICINA.g&&o!==meu&&o!==sky&&!o.isLight&&!o.isPoints&&o!==sun.target){o.visible=false;some.push(o)}}
+ try{_renderFrameOf()}finally{for(i=0;i<some.length;i++)some[i].visible=true}};
+// dentro da oficina: resolucao cheia da tela (ate 2x), sem a reducao automatica que sobrou da corrida
+var _targetPRof=targetPR;
+targetPR=function(){if(VN4.nitida&&!OP.res){var p=Math.min(window.devicePixelRatio||1,2),m=MOB?2.2e6:MAXPIX;if(innerWidth*innerHeight*p*p>m)p=Math.sqrt(m/(innerWidth*innerHeight));return Math.max(p,_targetPRof())}return _targetPRof()};
+var _resizeOf=resize;
+resize=function(){if(!VN4.nitida)return _resizeOf();var e=OP.scale,q=QS;OP.scale=0;QS=1;try{_resizeOf()}finally{OP.scale=e;QS=q}};
+function vnNitidez(){var n=vnNaOficina();if(n!==!!VN4.nitida){VN4.nitida=n;resize()}}
+var _oficinaPassoNit=oficinaPasso;oficinaPasso=function(){_oficinaPassoNit();vnNitidez()};
+setInterval(function(){if(VN4.nitida)vnNitidez()},300);
+// fotos (concessionaria, menus, cartoes): antialias de verdade (WebGLRenderTarget.samples nao existe nesta versao do three)
+var _ktFotoHDbase=ktFotoHD;
+ktFotoHD=function(sc,cam,W,H,q){if(!renderer.capabilities.isWebGL2||!THREE.WebGLMultisampleRenderTarget)return _ktFotoHDbase(sc,cam,W,H,q);
+ var rt=new THREE.WebGLMultisampleRenderTarget(W,H),old=renderer.getRenderTarget(),oa=renderer.autoClear,url='';rt.samples=4;if(THREE.sRGBEncoding)rt.texture.encoding=THREE.sRGBEncoding;
+ try{renderer.setRenderTarget(rt);renderer.autoClear=true;renderer.render(sc,cam);
+  var px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(rt,0,0,W,H,px);
+  var soma=0;for(var i=0;i<px.length;i+=256)soma+=px[i]+px[i+1]+px[i+2];
+  if(soma>200){var cv=document.createElement('canvas');cv.width=W;cv.height=H;var cx=cv.getContext('2d'),im=cx.createImageData(W,H);
+   for(var y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);cx.putImageData(im,0,0);url=cv.toDataURL('image/jpeg',q||.92)}}
+ finally{renderer.setRenderTarget(old);renderer.autoClear=oa;rt.dispose()}
+ return url||_ktFotoHDbase(sc,cam,W,H,q)};
 // ---------- abertura da corrida: camera de cinema ----------
 (function(){var st=document.createElement('style');st.textContent='#vnTarjaA,#vnTarjaB{position:fixed;left:0;right:0;height:9vh;background:#04060c;z-index:4;pointer-events:none;transform:scaleY(0);transition:transform .55s ease}#vnTarjaA{top:0;transform-origin:top}#vnTarjaB{bottom:0;transform-origin:bottom}body.intro.vncine #vnTarjaA,body.intro.vncine #vnTarjaB{transform:scaleY(1)}';document.head.appendChild(st);
  ['vnTarjaA','vnTarjaB'].forEach(function(i){var d=document.createElement('div');d.id=i;document.body.appendChild(d)})})();
@@ -8180,6 +8271,84 @@ introPasso=function(dt){_introPassoVN(dt);if(!VN_LIGADO||state!=='intro'){docume
 var _pularVN=pularAbertura;pularAbertura=function(){_pularVN();document.body.classList.remove('vncine')};
 // ---------- celular: trocou a qualidade? recarrega no menu para aplicar ----------
 if(MOB)setInterval(function(){try{if(state==='menu'&&ovMode==='menu'&&!cfgAberto&&!paused&&vnQuer(true)!==VN_LIGADO&&!(typeof ONL!=='undefined'&&(ONL.ativo||ONL.peer))){salvar();location.reload()}}catch(e){}},1500);
+/* ===== ONLINE 2: nome da conta, sala do amigo com pista/horario/clima proprios, escolha de carro; caixas so no online ===== */
+// ---------- nome da conta ----------
+function onlNomeConta(){try{if(CT&&CT.s&&CT.s.apelido)return String(CT.s.apelido)}catch(e){}return ''}
+var _rqNomeO2=rqNome;rqNome=function(){return onlNomeConta()||_rqNomeO2()};
+var _rkNomeO2=rkNome;rkNome=function(){return onlNomeConta()||_rkNomeO2()};
+var _onlCriarO2=onlCriar;onlCriar=function(nome){return _onlCriarO2(onlNomeConta()||nome)};
+var _onlEntrarO2=onlEntrar;onlEntrar=function(code,nome){return _onlEntrarO2(code,onlNomeConta()||nome)};
+// ---------- configuracao da sala (separada do Casual) ----------
+var O2={amigo:false,op:null,carros:['','','',''],meu:'',antes:null,fixo:''};
+function o2Ler(){var o={};try{o=JSON.parse(localStorage.getItem('kartOnlSala')||'{}')||{}}catch(e){}return {hora:o.hora>=0&&o.hora<4?o.hora:3,clima:o.clima>=0&&o.clima<4?o.clima:3,carro:typeof o.carro==='string'?o.carro:''}}
+function o2Gravar(){try{localStorage.setItem('kartOnlSala',JSON.stringify({hora:O2.op.hora,clima:O2.op.clima,carro:O2.meu}))}catch(e){}}
+O2.op=o2Ler();O2.meu=O2.op.carro;
+function o2Pistas(){var l=PISTAS_MENU.slice();if(l.indexOf(PISTA)<0&&!ARRANCADA)l.push(PISTA);return l}
+function o2Carros(){return VEICULOS.filter(function(v){return v.tipo!=='dragster'})}
+function o2Carro(id){var l=o2Carros();for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
+// visual do carro escolhido (nao depende da carreira; a forca e igual para todos)
+function o2Cfg(v,base){var c={};for(var k in base)c[k]=base[k];c.kit=v.kit||0;delete c.of;delete c.raio;c.neon=0;
+ var h=0,i;for(i=0;i<v.id.length;i++)h=(h*31+v.id.charCodeAt(i))>>>0;var cores=[0x2f7df6,0xe63946,0x2fbf71,0xffc300,0x8a2be2,0xff7a1a,0x18b6c8,0xff4f9a,0xe9edf5,0x23262e];if(v.id!=='novato'){c.col=cores[h%cores.length];c.hel='#'+('000000'+c.col.toString(16)).slice(-6)}return c}
+function o2Aviso(){if(!ONL.ativo||!ONL.host||!O2.amigo)return;var d={t:'opc',hora:O2.op.hora,clima:O2.op.clima,pista:PISTA,carros:O2.carros};for(var i=1;i<4;i++)if(ONL.con[i])onlEnv(ONL.con[i].c,d)}
+function o2ModoAmigo(){return !(typeof RQ!=='undefined'&&RQ.on)}
+function o2EscolheCarro(id){O2.meu=id;o2Gravar();if(ONL.ativo){if(ONL.host){O2.carros[0]=id;o2Aviso()}else onlEnv(ONL.up&&ONL.up.c,{t:'carro',id:id})}onlUI()}
+var _onlSalaO2=onlSala;onlSala=function(){for(var i=1;i<4;i++)if(!ONL.ocupado[i])O2.carros[i]='';_onlSalaO2();o2Aviso()};
+var _onlHostMsgO2=onlHostMsg;onlHostMsg=function(sl,d){if(d&&d.t==='carro'){O2.carros[sl]=o2Carro(d.id)?d.id:'';o2Aviso();onlUI();return}_onlHostMsgO2(sl,d)};
+var _onlGuestMsgO2=onlGuestMsg;onlGuestMsg=function(d){
+ if(d&&d.t==='opc'){O2.amigo=true;O2.sala={hora:d.hora,clima:d.clima,pista:d.pista};O2.carros=d.carros||O2.carros;if(!O2.avisei&&O2.meu){O2.avisei=true;onlEnv(ONL.up&&ONL.up.c,{t:'carro',id:O2.meu})}onlUI();return}
+ if(d&&d.t==='trocapista'){var cod=ONL.code,nome=ONL.nome;o2PorPista(d.pista);try{sessionStorage.setItem('ktVolta',JSON.stringify({code:cod,nome:nome,host:0}))}catch(e){}onlMsg('O anfitrião trocou a pista. Carregando…');O2.trocando=true;setTimeout(function(){location.reload()},900);return}
+ _onlGuestMsgO2(d)};
+var _onlHostSaiuO2=onlHostSaiu;onlHostSaiu=function(){if(O2.trocando)return;_onlHostSaiuO2()};
+function o2PorPista(p){try{var c=JSON.parse(localStorage.getItem('kartTurboCfg')||'{}');c.pista=p;localStorage.setItem('kartTurboCfg',JSON.stringify(c))}catch(e){}}
+// trocar a pista recarrega o jogo de todos; a sala volta com o MESMO codigo
+function o2TrocaPista(p){if(p===PISTA||O2.trocando)return;O2.trocando=true;for(var i=1;i<4;i++)if(ONL.con[i])onlEnv(ONL.con[i].c,{t:'trocapista',pista:p});
+ o2PorPista(p);try{sessionStorage.setItem('ktVolta',JSON.stringify({code:ONL.code,nome:ONL.nome,host:1}))}catch(e){}ONL.msg='Carregando a pista '+PISTAS[p].curto+'…';onlUI();setTimeout(function(){location.reload()},1000)}
+var _onlCodigoO2=onlCodigo;onlCodigo=function(){return O2.fixo||_onlCodigoO2()};
+function o2Voltar(v){var tent=0,desde=Date.now();O2.amigo=true;
+ function tenta(){tent++;if(v.host){O2.fixo=v.code;onlCriar(v.nome)}else onlEntrar(v.code,v.nome);
+  var t0=Date.now(),w=setInterval(function(){if(ONL.ativo){clearInterval(w);O2.fixo='';ONL.msg='';onlUI();return}
+   if(Date.now()-t0>7000||/Erro|não encontrada|Não consegui/.test(ONL.msg||'')){clearInterval(w);if(tent<8&&Date.now()-desde<60000){try{onlFechar()}catch(e){}ONL.msg='Reconectando a sala…';ONL_ABERTO=true;onlUI();setTimeout(tenta,v.host?2000:2800)}else{O2.fixo='';onlMsg('Não consegui voltar para a sala. Crie ou entre de novo.')}}},500)}
+ ONL_ABERTO=true;onlUI();setTimeout(tenta,v.host?300:3500)}
+setTimeout(function(){try{var j=sessionStorage.getItem('ktVolta');if(j){sessionStorage.removeItem('ktVolta');o2Voltar(JSON.parse(j))}}catch(e){console.error('volta da sala: '+e)}},1100);
+// largada: usa o horario e o clima da sala, sem mexer no que esta no Casual
+var _onlIniciarO2=onlIniciar;onlIniciar=function(){if(ONL.host&&!ONL.corrida){if(o2ModoAmigo()){O2.antes={hora:OP.hora,clima:OP.clima};OP.hora=O2.op.hora;OP.clima=O2.op.clima;O2.carros[0]=O2.meu;o2Aviso()}else{O2.amigo=false}}_onlIniciarO2()};
+var _onlComecaO2=onlComeca;onlComeca=function(d){if(!O2.antes)O2.antes={hora:OP.hora,clima:OP.clima};_onlComecaO2(d);try{tempoJa()}catch(e){}
+ if(!O2.amigo||(typeof RQ!=='undefined'&&RQ.on))return;
+ try{karts.forEach(function(k,q){var s=ONL.map[q];if(!ONL.ocupado[s])return;var v=o2Carro(O2.carros[s]);if(!v)return;trocarModelo(q,o2Cfg(v,CFG[q]),v.tipo);k.m.chave=''});if(typeof rkCarro==='function')rkCarro();onlNomes()}catch(e){console.error('carro da sala: '+e)}};
+var _onlFecharO2=onlFechar;onlFechar=function(){_onlFecharO2();if(!O2.trocando){O2.carros=['','','',''];O2.sala=null;O2.avisei=false}};
+var _showMenuO2=showMenu;showMenu=function(){if(O2.antes&&!ONL.corrida){OP.hora=O2.antes.hora;OP.clima=O2.antes.clima;O2.antes=null;_showMenuO2.apply(this,arguments);try{tempoJa()}catch(e){}return}_showMenuO2.apply(this,arguments)};
+// ---------- tela da sala ----------
+(function(){var st=document.createElement('style');st.textContent='#onl .o2l{display:flex;align-items:center;gap:6px;margin:4px 0;padding:3px 6px;border-radius:10px;background:#16223f}#onl .o2l span{flex:1;text-align:center;font:700 14px system-ui}#onl .o2l span small{display:block;font:600 10px system-ui;color:#9db0d6}#onl .o2l button{width:44px;margin:0;padding:8px 0;flex:none;background:#2a3550}#onl .o2l.ro button{visibility:hidden}#onl .o2foto{height:92px;display:flex;align-items:center;justify-content:center;margin:2px 0;border-radius:10px;background:#101a33}#onl .o2foto .lfoto{display:flex;align-items:center;justify-content:center;width:170px;height:100%}#onl .o2foto .lfoto img{display:block;width:100%!important;height:100%!important;object-fit:contain}#onl .o2eu{padding:6px;text-align:center;color:#7dffb0;font:700 14px system-ui}#onl .cx.o2sala{width:min(96vw,520px);padding:10px 14px}#onl .o2sala h2{font-size:15px;margin:0 0 4px}#onl .o2sala .cod{font-size:28px;margin:0}#onl .o2sala .j{padding:3px 10px;margin:2px 0;font-size:13px}#onl .o2sala .o2l{margin:2px 0;padding:1px 4px}#onl .o2sala .o2l button{padding:5px 0}#onl .o2sala .o2foto{height:64px}#onl .o2sala>button{padding:9px;margin:3px 0}#onl .cx.o2sala.o2duas{width:min(97vw,780px);display:flex;gap:14px;align-items:flex-start}#onl .o2duas>div{min-width:0}#onl .o2duas>.o2e{flex:0 0 42%}#onl .o2duas>.o2d{flex:1}#onl .o2g{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}#onl .o2g .o2l:first-child{grid-column:1/-1}';document.head.appendChild(st)})();
+function o2Linha(id,rotulo,valor,pode){return '<div class="o2l'+(pode?'':' ro')+'"><button data-o2="'+id+':-1" id="o2'+id+'E">◀</button><span><small>'+rotulo+'</small>'+onlEsc(valor)+'</span><button data-o2="'+id+':1" id="o2'+id+'D">▶</button></div>'}
+function o2Acao(id,d){
+ if(id==='carro'){var l=o2Carros(),i=-1;l.forEach(function(v,q){if(v.id===O2.meu)i=q});var n=(i+1+d+l.length+1)%(l.length+1)-1;o2EscolheCarro(n<0?'':l[n].id);return}
+ if(!ONL.host)return;
+ if(id==='pista'){var p=o2Pistas(),a=p.indexOf(PISTA);o2TrocaPista(p[(a+d+p.length)%p.length]);return}
+ O2.op[id]=(O2.op[id]+d+4)%4;o2Gravar();o2Aviso();onlUI()}
+var _onlUIO2=onlUI;onlUI=function(){var foco=document.activeElement&&document.activeElement.id;_onlUIO2();var cx=document.getElementById('onlCx');if(!ONL_ABERTO||!cx)return;
+ var ap=onlNomeConta(),n=document.getElementById('onlNome');
+ if(n&&ap){n.value=ap;n.style.display='none';var d=document.createElement('div');d.className='o2eu';d.textContent='Jogando como '+ap+' (sua conta)';n.parentNode.insertBefore(d,n)}
+ cx.querySelectorAll('small').forEach(function(el){if(/Todos com o mesmo carro/.test(el.textContent))el.textContent='Corrida casual, até 4 jogadores, com batidas e poderes. Cada um escolhe o carro.'});
+ cx.className='cx';
+ if(!ONL.ativo||(typeof RQ!=='undefined'&&RQ.on)||ONL.corrida)return;
+ if(ONL.host)O2.amigo=true;if(!O2.amigo)return;cx.className='cx o2sala';
+ if(ONL.host&&O2.carros[0]!==O2.meu){O2.carros[0]=O2.meu;o2Aviso()}
+ var s=ONL.host?{hora:O2.op.hora,clima:O2.op.clima,pista:PISTA}:O2.sala,h='';
+ if(s)h+='<div class="o2g">'+o2Linha('pista','PISTA',PISTAS[s.pista].curto,ONL.host)+o2Linha('hora','HORÁRIO',HORAS_MENU[s.hora],ONL.host)+o2Linha('clima','CLIMA',CLIMA_MENU[s.clima],ONL.host)+'</div>';
+ var v=o2Carro(O2.meu);h+=o2Linha('carro','SEU CARRO (força igual para todos)',v?v.n:'Padrão da pista',true)+(v?'<div class="o2foto">'+lojaImg(v.id)+'</div>':'');
+ var box=document.createElement('div');box.innerHTML=h;var antes=document.getElementById('onlI')||document.getElementById('onlS');
+ Array.prototype.slice.call(cx.querySelectorAll('small')).forEach(function(el){if(/^Pista: a que está/.test(el.textContent))el.textContent=ONL.host?'Escolha aqui a pista, o horário e o clima da corrida.':''});
+ if(antes)antes.parentNode.insertBefore(box,antes);
+ // tela baixa (celular deitado): jogadores na esquerda, opcoes e botoes na direita, sem nada por cima de nada
+ if(innerHeight<560&&!cx.querySelector('.o2e')){var E=document.createElement('div'),D=document.createElement('div');E.className='o2e';D.className='o2d';
+  Array.prototype.slice.call(cx.children).forEach(function(el){var t=el.textContent||'';if(el.tagName==='H2'||el.classList.contains('cod')||el.classList.contains('j')||(el.tagName==='SMALL'&&/^Código da sala/.test(t)))E.appendChild(el);else D.appendChild(el)});
+  cx.appendChild(E);cx.appendChild(D);cx.className='cx o2sala o2duas'}
+ Array.prototype.forEach.call(box.querySelectorAll('button[data-o2]'),function(b){b.onclick=function(){var p=b.getAttribute('data-o2').split(':');o2Acao(p[0],+p[1])}});};
+// ---------- caixas de premio: somente nas corridas online ----------
+var _cxFimO2=cxFim;cxFim=function(){if(!(typeof ONL!=='undefined'&&ONL.corrida))return;_cxFimO2()};
+var _cxUIO2=cxUI;cxUI=function(){_cxUIO2();var c=document.getElementById('cxCx');if(!c)return;Array.prototype.forEach.call(c.querySelectorAll('small'),function(el){if(/^Vença corridas/.test(el.textContent))el.textContent='Vença corridas ONLINE e suba ao pódio para ganhar caixas. O que vem dentro é sorteado: moedas, melhoria para o carro ou até um carro novo.'})};
+// celular: os botoes de corrida nao ficam por cima dos menus, da loja e da oficina
+(function(){var st=document.createElement('style');st.textContent='body.menu #bB,body.menu #bD,body.menu #bN,body.menu #bI,body.menu #bL,body.menu #bR,body.menu #bP,body.menu #bE{display:none!important}';document.head.appendChild(st)})();
 
 if(location.hash==='#app'){document.body.classList.add('app')}
 menuHTML=$('ov').firstChild.innerHTML;
