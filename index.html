@@ -340,7 +340,12 @@ img.retrato{display:block;width:100%;height:100%;border-radius:50%;object-fit:co
 .carr .perfilr{display:flex;gap:1em;align-items:center;justify-content:center;margin-bottom:.8em}.carr .perfilr b{font-size:1.2em}.carr .perfilr small{display:block;opacity:.7}.carr .nums{display:flex;gap:1.4em;margin-top:.35em}.carr .nums span{font-size:.72em;text-align:center}.carr .nums b{display:block;font-size:1.6em}
 .carr .gradef{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3em;max-width:48em;margin:0 auto}.carr .gradef figure{margin:0;position:relative}.carr .gradef img,.carr .gradef i{display:flex;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#17203a;align-items:center;justify-content:center;font-style:normal;font-size:1.6em}.carr .gradef figcaption{position:absolute;left:.4em;bottom:.3em;font-size:.72em;text-shadow:0 1px 3px #000}
 .carr .postar{max-width:30em;margin:0 auto;display:flex;flex-direction:column;gap:.45em}.carr button.legenda{display:flex;flex-direction:column;align-items:flex-start;gap:.1em;text-align:left;padding:.55em .8em;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18)}.carr button.legenda small{opacity:.75;font-size:.75em}.carr button.legenda.sel{border-color:#ff2d95;background:rgba(255,45,149,.18)}
-
+/* celular deitado: oficina com mais espaco para pecas, mantendo moedas e seguidores */
+@media (max-height:500px){.carr.oficina .ctopo>div:first-child,.carr.oficina .cdica,.carr.oficina .ctopo .chip>:not(.din){display:none}
+.carr.oficina .ctopo{justify-content:flex-end}.carr.oficina .ctopo .chip{padding:.15em .6em;min-width:0}
+.carr.oficina .abas{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0;justify-content:flex-start;touch-action:pan-x}
+.carr.oficina .abas button{white-space:nowrap;flex-shrink:0;touch-action:pan-x}.carr.oficina button.abaof svg{width:1.4em;height:1.4em}}
+@media (max-height:500px){body:not(.pc) .carr.oficina .abas:not(.abasof){padding-left:118px}}
 
 html,body{width:100vw;height:100vh;height:100dvh;overscroll-behavior:none}
 #gl{width:100vw;height:100vh;height:100dvh}
@@ -1845,7 +1850,7 @@ function step(k,dt,inp){
  if(k.nitDec>0)k.nitDec-=dt;
  if(k.nit){if(!inp.n||k.nitro<=0||k.spin>0){if(k.nit&&k.spin<=0){k.nitDec=3;k.nitV1=k.v}k.nit=0}else{k.nitro=Math.max(0,k.nitro-dt*(k.cons||.36));maxV=(C?C.ni:NITV*U.vel)*NIT_EXTRA*(off?.75:1);turbo=true}}
  if(!k.nit)k.nitro=Math.min(1,k.nitro+dt*(k.dr.on?(k.dr.ch>1.5?.24:.16):.012));
- if(R2)r2Fis(k,dt);
+ if(R2){r2Fis(k,dt);maxV*=1-R2_POCA_TETO*(k.r2d||0)}
  k.st+=(inp.st-k.st)*Math.min(1,dt*9*U.con);
  if(inp.d&&!k.dr.on&&k.v>20&&Math.abs(k.st)>.25&&k.spin<=0){k.dr.on=1;k.dr.dir=k.st>0?1:-1;k.dr.ch=0}
  if(k.dr.on){if(!inp.d||k.v<14)endDrift(k);else k.dr.ch+=dt}
@@ -2883,7 +2888,7 @@ if(DESERTO){(function(){
  var n=0,t=0,i;var NM1=PD(20);while(n<NM1&&t++<NM1*30){var q=Math.floor(sr()*N),s=sr()<.5?-1:1,r=13+sr()*25,p=aoLado(q,s,WALL+r*1.45+16+sr()*95);if(!livreAqui(p.x,p.z,r*1.4+10))continue;mesa(p.x,p.z,r,24+sr()*48,n);n++}
  // paredões do cânion colados na pista
  [[135,178],[335,392],[556,606],[780,812]].map(function(t){return [PIX(t[0]),PIX(t[1])]}).forEach(function(t,z){for(var q=t[0];q<t[1];q+=PST(6))[-1,1].forEach(function(s){var r=7+sr()*6,p=aoLado(q,s,WALL+r*1.3+8+sr()*5);if(livreAqui(p.x,p.z,r*1.15+5))mesa(p.x,p.z,r,18+sr()*26,q+z+s,.55+sr()*.3)})});
- for(i=0;i<PD(26);i++){var an=i/PD(26)*TAU+sr()*.14,R=700+sr()*340+Math.max(0,EXT-560);mesa(Math.cos(an)*R,Math.sin(an)*R,55+sr()*110,80+sr()*180,i+40)}
+ for(i=0;i<PD(26);i++){var an=i/PD(26)*TAU+sr()*.14,R=700+sr()*340+Math.max(0,EXT-560);var rm=55+sr()*110,hm=80+sr()*180;while(pts.some(function(c){return Math.hypot(Math.cos(an)*R-c.x,Math.sin(an)*R-c.z)<rm*1.9+WALL}))R+=20;mesa(Math.cos(an)*R,Math.sin(an)*R,rm,hm,i+40)}
  // arcos de pedra sobre a pista
  [PIX(365),PIX(720)].forEach(function(ix){var c=pts[ix],t=tan[ix],g=new THREE.TorusGeometry(WALL+9,5.2,18,64,PI),a=g.attributes.position,v=V(0,0,0);for(var q=0;q<a.count;q++){v.fromBufferAttribute(a,q);var j=1+(fbmT(v.x/70+.5,v.y/60+v.z/30,7,3)-.5)*.2;a.setXYZ(q,v.x*j,v.y*j,v.z*(j+.1))}var u=g.attributes.uv;for(q=0;q<u.count;q++)u.setXY(q,u.getX(q)*7,u.getY(q));g.computeVertexNormals();L.poe(g,rochaM,c.x,0,c.z,1,.8,1.5,Math.atan2(t.x,t.z))});
  L.fim(true,220);
@@ -5025,7 +5030,7 @@ function precoUp(){return PRECO_PECA}
 // os rivais ficam mais fortes a cada fase e acompanham parte do seu carro
 function refRival(){var eu=karts[0].cap?karts[0].cap.n:0,rec=NEC[CAR.id]?NEC[CAR.id].kmh/3:eu;return Math.max(rec-2,rec+(eu-rec)*.65)}
 // nível de peça liberado pela fase da carreira
-function nivelLiberado(){var n=SV.camp?Object.keys(SV.camp.res).length:0,l=SV.temporadas[1]?3:n>=8?3:n>=4?2:1;l=Math.max(l,Math.min(PECA_MAX,3+temporadasFeitas()));SV.liberado=Math.max(SV.liberado|0,l);return SV.liberado}
+function nivelLiberado(){var n=SV.camp?Object.keys(SV.camp.res).length:0,l=SV.temporadas[1]?3:n>=8?3:n>=4?2:1;if(temporadasFeitas())l=Math.max(l,Math.min(PECA_MAX,3+temporadasFeitas()));SV.liberado=Math.max(SV.liberado|0,l);return SV.liberado}
 function quandoLibera(n){return n===2?'Libera depois de 4 corridas':n===3?'Libera depois de 8 corridas':'Libera depois da Temporada '+Math.max(1,n-3)}
 function painelStatus(ev,v){var n=NEC[ev.id]||NEC.a,a=atributos(v.id),meu=Math.round(kmhDe(v)),falta=[],drag=ev.tipo==='arrancada';
  function linha(nome,tem,pede,un){var ok=tem>=pede;if(!ok)falta.push(nome);return '<p class="linha st '+(ok?'bom':'ruim')+'"><span>'+(ok?'✔':'⚠')+' '+nome+'</span><b>'+tem+un+' <small>bom: '+pede+un+'</small></b></p>'}
@@ -6052,6 +6057,7 @@ var _s2as=ACOES.story;ACOES.story=function(v){if(v==='eu'){var st=storiesVivos()
    So vale em pista de rally de TERRA (P.carro==='rally' e nao a Pico Gelado, que e neve).
    Nas outras pistas nada disto roda (R2=false e todos os ganchos saem na primeira linha).
    ---- AJUSTES (mexa so aqui) ---- */
+var R2_POCA_TETO=.18;        // quanto a poca baixa a velocidade maxima
 var RALLY2_LIGADO=true;      // false = desliga tudo (volta ao rally antigo)
 // chuva dinamica (so aparece com o clima "limpo" ou "dinamico"; "chuva" fixa e "neve" continuam como o jogador escolheu)
 var R2_CHUVA_JANELAS=[1,2];  // quantas chuvas por corrida (sorteia entre min e max)
@@ -7075,9 +7081,9 @@ function rkluCss(){if(RKLU.css)return;RKLU.css=true;var s=document.createElement
 '#rklT .sd{flex:1;min-width:0;max-width:470px;display:flex;flex-direction:column;padding:10px;gap:8px;background:rgba(7,11,22,.72);border-left:1px solid rgba(255,255,255,.12)}'+
 '#rklT .hd{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:clamp(12px,2.4vmin,15px)}#rklT .hd b{color:#ffd23f}#rklT .hd span{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08)}'+
 '#rklT .tb{display:flex;gap:6px}#rklT .tb button{flex:1;padding:9px 4px;border:0;border-radius:10px;background:#212c47;color:#cfe0ff;font:800 clamp(12px,2.4vmin,14px) system-ui;cursor:pointer}#rklT .tb button.on{background:#1f6feb;color:#fff;box-shadow:0 0 0 2px #6fa8ff inset}'+
-'#rklT .gr{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;align-content:start;padding:2px}#rklT .cd{position:relative;border-radius:12px;overflow:hidden;background:#141d34;border:2px solid transparent;cursor:pointer}#rklT .cd.foco{border-color:#ffd23f;box-shadow:0 0 12px rgba(255,210,63,.35)}'+
+'#rklT .gr{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:max-content;gap:8px;align-content:start;padding:2px}#rklT .cd{position:relative;border-radius:12px;overflow:hidden;background:#141d34;border:2px solid transparent;cursor:pointer}#rklT .cd.foco{border-color:#ffd23f;box-shadow:0 0 12px rgba(255,210,63,.35)}'+
 '#rklT .cd .ph{height:0;padding-bottom:62%;background:#1a2542 center/cover no-repeat}#rklT .cd .ph.sw{background-image:radial-gradient(circle at 50% 40%,var(--c),#0a1020)}#rklT .cd .tx{padding:6px 8px 7px}#rklT .cd .n{font:800 clamp(11px,2.2vmin,13px) system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-'#rklT .cd .s{font-size:clamp(10px,2vmin,12px);margin-top:1px}#rklT .cd .b{position:absolute;right:6px;top:6px;padding:1px 7px;border-radius:99px;font:900 10px system-ui;background:rgba(0,0,0,.65)}#rklT .cd.lk .ph{filter:grayscale(.8) brightness(.6)}'+
+'#rklT .cd .s{font-size:clamp(10px,2vmin,12px);margin-top:1px}#rklT .cd .rb{position:absolute;right:6px;top:6px;padding:1px 7px;border-radius:99px;font:900 10px system-ui;background:rgba(0,0,0,.65)}#rklT .cd.lk .ph{filter:grayscale(.8) brightness(.6)}'+
 '#rklT .ft{display:flex;gap:8px}#rklT .ft button{flex:1;padding:11px;border:0;border-radius:10px;background:#2a3550;color:#fff;font:800 clamp(12px,2.4vmin,14px) system-ui;cursor:pointer}'+
 '@media (max-aspect-ratio:1/1){#rklT{flex-direction:column}#rklT .st{flex:none;height:42vh}#rklT .sd{max-width:none;flex:1;border-left:0;border-top:1px solid rgba(255,255,255,.12)}}';
 document.head.appendChild(s)}
@@ -7175,7 +7181,7 @@ function rkluDesenha(){var p=rkluEl(),o=rklLer(),dv;
  document.getElementById('rklTb').innerHTML=[['p','🎨 Pintura'],['r','🛞 Rodas'],['n','💡 Neon'],['k','🏎️ Carros']].map(function(t){return '<button data-aba="'+t[0]+'"'+(aba===t[0]?' class="on"':'')+'>'+t[1]+'</button>'}).join('');
  var gr=document.getElementById('rklGr'),sc=gr.scrollTop,tok=++RKLU.tok;RKLU.fila=[];
  gr.innerHTML=lista.map(function(e){var st=e.eq?'<span style="color:#7dffb0">✔ em uso</span>':e.owned?'<span style="color:#9db0d6">na garagem</span>':e.lock?'<span style="color:#ff9a9a">🔒 '+e.min+' pts</span>':'<span style="color:#ffd23f">🪙 '+e.preco+'</span>',k=rkluFotoKey(aba,e.id),url=RKLU.thumbs[k],cor='#'+('000000'+(e.cor||0x445577).toString(16)).slice(-6);
-  return '<div class="cd'+(e.lock?' lk':'')+(RKLU.foco&&String(RKLU.foco.id)===String(e.id)?' foco':'')+'" data-id="'+e.id+'"><div class="ph'+(url?'':' sw')+'" style="--c:'+cor+(url?';background-image:url('+url+')':'')+'"></div><span class="b" style="color:'+RKLU_RARC[e.rar]+'">'+RKL_RAR[e.rar][0]+'</span><div class="tx"><div class="n">'+rkEsc(e.nome)+'</div><div class="s">'+st+'</div></div></div>'}).join('');
+  return '<div class="cd'+(e.lock?' lk':'')+(RKLU.foco&&String(RKLU.foco.id)===String(e.id)?' foco':'')+'" data-id="'+e.id+'"><div class="ph'+(url?'':' sw')+'" style="--c:'+cor+(url?';background-image:url('+url+')':'')+'"></div><span class="rb" style="color:'+RKLU_RARC[e.rar]+'">'+RKL_RAR[e.rar][0]+'</span><div class="tx"><div class="n">'+rkEsc(e.nome)+'</div><div class="s">'+st+'</div></div></div>'}).join('');
  gr.scrollTop=sc;lista.forEach(function(e){if(RKLU.thumbs[rkluFotoKey(aba,e.id)]===undefined)RKLU.fila.push({aba:aba,id:e.id,tok:tok})});
  Array.prototype.forEach.call(gr.querySelectorAll('.cd'),function(c){c.onclick=function(){var v=c.getAttribute('data-id');rkluFoco(aba,aba==='k'?parseInt(v,10):v)}});
  Array.prototype.forEach.call(document.getElementById('rklTb').querySelectorAll('button'),function(b){b.onclick=function(){RK_ABA=b.getAttribute('data-aba');RKLU.foco=null;rkUI()}});
@@ -7525,6 +7531,7 @@ var MN={ret:null,foto:{},fila:[],rodando:false,tab:'g',pronto:false,linhas:[]};
 '#mnT .mnC .go{display:inline-block;margin-top:6px;padding:5px 14px;border-radius:20px;background:#ffd23f;color:#10131f;font-weight:800;letter-spacing:2px;font-size:clamp(12px,2.6vmin,16px)}'+
 '#mnTabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 8px}#mnTabs button{padding:8px 13px;border-radius:20px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.07);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer}#mnTabs button.on{background:#ffd23f;color:#10131f;border-color:#ffd23f}'+
 '#mnMais{display:none;gap:10px;flex-direction:column;margin:6px 0}#mnMais button{padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:700;font-size:17px;letter-spacing:2px;cursor:pointer}';
+st.textContent+='@media (max-height:500px){#cfg .box h1{font-size:15px!important;margin:0!important;letter-spacing:2px}#mnTabs{flex-wrap:nowrap;margin:3px 0}#mnTabs button{padding:5px 8px;font-size:12px;white-space:nowrap}#cfg #hint,#cfg #info{display:none!important}#cfg .box>div:last-child button{margin:2px!important;padding:7px 14px!important}}';
 document.head.appendChild(st);
 var p=document.createElement('div');p.id='mnT';p.innerHTML='<div class="mnB" id="mnB"></div>';document.body.appendChild(p);
 ['pointerdown','keydown','keyup'].forEach(function(t){p.addEventListener(t,function(e){e.stopPropagation()})});
@@ -7674,6 +7681,71 @@ try{amAbrir=ktChave(amAbrir,'O sistema de <b>Amigos</b> está na versão complet
 try{var _kt_mn=mnAbrir;mnAbrir=function(n){if(KT_DEMO&&n==='online'){ktBloqueio('O <b>modo Online</b> (ranking, corrida rápida, amigos e loja) está na versão completa.');return}return _kt_mn.apply(this,arguments)};}catch(e){}
 function ktBoot(){try{if(!KT_DEMO)return;var s='';try{s=sessionStorage.getItem('kartTurboDemo')}catch(e){}if(s==='1')return;ktInicio('')}catch(e){}}
 if(document.body)setTimeout(ktBoot,50);else addEventListener('DOMContentLoaded',function(){setTimeout(ktBoot,50)});
+/* ===== CONTROLE NAS TELAS DA FRENTE + BOTAO VOLTAR NO CELULAR =====
+   As telas Jogar/Online/Ranking/Amigos/Caixas/Loja ficam por cima do menu antigo.
+   Enquanto uma delas estiver aberta, controle e setas mexem so nela. */
+var NV={pad:false,el:null,chave:'',i:0,usando:false,tela:''};
+function nvClique(id){var b=document.getElementById(id);if(b){b.click();return true}return false}
+function nvAberta(id,cls){var e=document.getElementById(id);return e&&e.classList.contains(cls||'on')?e:null}
+function nvTopo(){var e;
+ e=document.getElementById('ktAt');if(e&&e.style.display!=='none')return {n:'ativ',raiz:e,voltar:function(){nvClique('ktA3')}};
+ if(typeof RKLU!=='undefined'&&RKLU.on&&RKLU.el)return {n:'loja',raiz:RKLU.el,voltar:function(){nvClique('rklV')}};
+ if((e=nvAberta('rqT')))return {n:'rapida',raiz:e,voltar:function(){nvClique('rqX')}};
+ if((e=nvAberta('onl')))return {n:'amigo',raiz:e,voltar:function(){var livre=!ONL.ativo&&!ONL.peer;nvClique('onlX');if(livre){ONL.msg='';mnAbrir('online')}}};
+ if((e=nvAberta('rkT')))return {n:'ranking-'+RK_VIEW,raiz:e,voltar:function(){nvClique('amV')||nvClique('rkX')}};
+ if((e=nvAberta('cxT')))return {n:'caixas',raiz:e,voltar:function(){nvClique('cxX')}};
+ if((e=nvAberta('mnT')))return {n:'cartoes',raiz:e,voltar:function(){nvClique('mnVolta')}};
+ return null}
+function nvItens(raiz){return Array.prototype.filter.call(raiz.querySelectorAll('button,input'),function(b){if(b.disabled)return false;var r=b.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(b).visibility!=='hidden'})}
+function nvChave(b){return b.id||[b.getAttribute('data-i'),b.getAttribute('data-t'),b.getAttribute('data-aba'),b.getAttribute('data-ac'),b.getAttribute('data-rm'),b.getAttribute('data-en'),b.textContent.trim()].join('|')}
+// as telas se redesenham sozinhas: reencontra o item marcado pela "chave"
+function nvAtual(t){var l=nvItens(t.raiz);if(!l.length)return {l:l,i:-1};
+ if(NV.tela!==t.n){NV.tela=t.n;NV.el=null;NV.chave='';NV.i=0;var p=-1;l.forEach(function(b,k){if(p<0&&!/mnVolta|X$/.test(b.id))p=k});NV.i=Math.max(0,p)}
+ var i=l.indexOf(NV.el);if(i<0&&NV.chave)l.forEach(function(b,k){if(i<0&&nvChave(b)===NV.chave)i=k});
+ if(i<0)i=Math.min(NV.i,l.length-1);NV.i=i;NV.el=l[i];NV.chave=nvChave(l[i]);return {l:l,i:i}}
+function nvPintar(){var t=nvTopo(),alvo=null;if(NV.pad)NV.usando=true;if(t&&NV.usando){var a=nvAtual(t);if(a.i>=0)alvo=a.l[a.i]}
+ Array.prototype.forEach.call(document.querySelectorAll('.nvSel'),function(b){if(b!==alvo)b.classList.remove('nvSel')});
+ if(alvo&&!alvo.classList.contains('nvSel'))alvo.classList.add('nvSel');return alvo}
+function nvMover(t,dx,dy){var estava=NV.usando&&NV.tela===t.n;NV.usando=true;var a=nvAtual(t);if(a.i<0)return;
+ if(estava){var r0=a.l[a.i].getBoundingClientRect(),x0=r0.left+r0.width/2,y0=r0.top+r0.height/2,melhor=-1,nota=1e12;
+  a.l.forEach(function(b,k){if(k===a.i)return;var r=b.getBoundingClientRect(),x=r.left+r.width/2-x0,y=r.top+r.height/2-y0,frente=dx?x*dx:y*dy,lado=Math.abs(dx?y:x);
+   if(frente<8)return;if(dx&&lado>Math.max(r.height,r0.height))return;var v=frente+lado*(dx?3:.6);if(v<nota){nota=v;melhor=k}});
+  if(melhor<0)melhor=(a.i+((dx||dy)>0?1:-1)+a.l.length)%a.l.length;
+  NV.i=melhor;NV.el=a.l[melhor];NV.chave=nvChave(NV.el)}
+ var s=nvPintar();if(s)try{s.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
+function nvOk(t){NV.usando=true;var a=nvAtual(t);if(a.i<0)return;var b=a.l[a.i];if(b.tagName==='INPUT')b.focus();else b.click();setTimeout(nvPintar,60)}
+var _modoUINv=modoUI;
+modoUI=function(){if(state!=='race'&&state!=='count'&&nvTopo())return 'telaFrente';return _modoUINv()};
+var _uiMoverNv=uiMover;uiMover=function(dx,dy){NV.pad=true;var t=nvTopo();if(t){nvMover(t,dx,dx?0:dy);return}return _uiMoverNv(dx,dy)};
+var _uiOkNv=uiOk;uiOk=function(){NV.pad=true;var t=nvTopo();if(t){nvOk(t);return}return _uiOkNv()};
+var _uiVoltarNv=uiVoltar;uiVoltar=function(){var t=nvTopo();if(t){t.voltar();setTimeout(nvPintar,60);return}return _uiVoltarNv()};
+// teclado: setas e Enter tambem ficam na tela da frente
+addEventListener('keydown',function(e){var t=nvTopo();if(!t||t.n==='ativ'||state==='race'||state==='count')return;if(e.target&&e.target.tagName==='INPUT')return;
+ var d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(d){e.preventDefault();e.stopImmediatePropagation();nvMover(t,d[0],d[1])}
+ else if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();nvOk(t)}},true);
+addEventListener('pointerdown',function(e){if(!e.isTrusted)return;NV.pad=false;NV.usando=false;nvPintar()},true);
+/* botao VOLTAR para quem joga no toque */
+(function(){var st=document.createElement('style');st.textContent=
+'.nvSel{outline:4px solid #ffd23f!important;outline-offset:-2px;box-shadow:0 0 16px #ffd23f!important}'+
+'#nvVolta{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));z-index:2147483200;display:none;padding:11px 16px;min-height:44px;border-radius:12px;border:2px solid #ffd23f;background:rgba(8,14,32,.94);color:#fff;font:800 15px system-ui,Arial;letter-spacing:1px;cursor:pointer}'+
+'#onl .cx,#rkT .rk,#cxT .cx,#rqT .rq,#mnT .mnB{touch-action:pan-y;overscroll-behavior:contain}#onl .cx *,#rkT .rk *,#cxT .cx *,#rqT .rq *,#mnT .mnB *{touch-action:pan-y}';
+ document.head.appendChild(st);
+ var b=document.createElement('button');b.id='nvVolta';b.type='button';b.textContent='‹ VOLTAR';document.body.appendChild(b);
+ ['pointerdown','pointerup','touchstart','touchend','mousedown'].forEach(function(n){b.addEventListener(n,function(e){e.stopPropagation()})});
+ b.addEventListener('click',function(e){e.stopPropagation();try{uiVoltar()}catch(_){}NV.pad=false;NV.usando=false;setTimeout(nvMostrar,60)})})();
+function nvPrecisa(){if(document.body.classList.contains('pc'))return false;
+ var t=nvTopo();if(t)return t.n!=='ativ'&&t.n!=='cartoes';
+ if(state!=='menu'&&!paused)return false;
+ if(cfgAberto)return true;if(paused)return false;
+ if(ovMode==='rec'||ovMode==='ctl')return true;
+ if(ovMode==='car')return !!(telaAtual&&telaAtual.voltar);
+ return ovMode==='menu'&&casualAberto}
+function nvMostrar(){try{var b=document.getElementById('nvVolta');if(b)b.style.display=nvPrecisa()?'block':'none'}catch(e){}}
+setInterval(function(){nvMostrar();try{nvPintar()}catch(e){}},150);
+/* celular: um toque pula a abertura da corrida */
+addEventListener('pointerdown',function(e){if(state==='intro'&&e.pointerType==='touch'){e.preventDefault();e.stopPropagation();pularAbertura()}},true);
+(function(){var s=document.querySelector('#cena small');if(s&&!document.body.classList.contains('pc'))s.textContent='Toque para pular'})();
 
 if(location.hash==='#app'){document.body.classList.add('app')}
 menuHTML=$('ov').firstChild.innerHTML;
