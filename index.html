@@ -1966,11 +1966,12 @@ function update(dt){
   emCena(q,k);camUpd(v,k.fora?outro(k):k,dt)});
  if(!post){setS($('fx'),'opacity',(!two&&OP.lines&&(player.boost>0||player.nit))?'.8':'0')}gvFrame(dt)}
 var _cv=new THREE.Vector3();
+var CAM73={ligado:true,dist:7,alt:3.9};window.CAM73=CAM73;
 function camUpd(v,k,dt){var c=v.cam,asp=(two?innerWidth/2:innerWidth)/innerHeight;
  v.b+=((k.boost>0||k.nit?1:0)-v.b)*Math.min(1,dt*5);v.n+=((k.nit?1:0)-v.n)*Math.min(1,dt*7);
  var fov=(asp<1?Math.min(88,66+(1-asp)*55):66)+gvFovK(k)+(k.boost>0?6:0)+v.n*13;
  v.h+=wrap(k.h-v.h)*Math.min(1,dt*6);
- var back=9.5+(asp<1?2:0)-v.n*.6,tx=k.x-Math.sin(v.h)*back,tz=k.z-Math.cos(v.h)*back,ty=4.8-v.n*.5+k.y*.95,kk=1-Math.exp(-dt*(15+v.n*8));
+ var back=(CAM73.ligado?CAM73.dist:9.5)+(asp<1?2:0)-v.n*.6,tx=k.x-Math.sin(v.h)*back,tz=k.z-Math.cos(v.h)*back,ty=(CAM73.ligado?CAM73.alt:4.8)-v.n*.5+k.y*.95,kk=1-Math.exp(-dt*(15+v.n*8));
  if(!v.p)v.p=new THREE.Vector3(tx,ty,tz);if(v.snap){v.p.set(tx,ty,tz);v.snap=0}
  v.p.x+=(tx-v.p.x)*kk;v.p.y+=(ty-v.p.y)*kk;v.p.z+=(tz-v.p.z)*kk;
  var lx,ly=1.8+k.y*.95,lz;
@@ -13111,6 +13112,244 @@ try{(function(){if(!CASAS||typeof VN6==='undefined'||!VN6.lista||!VN6.lista.leng
   var ms=new THREE.Mesh(gg,matSombra(texSombra(true),.5));ms.material.side=THREE.DoubleSide;ms.frustumCulled=false;ms.renderOrder=1;ms.matrixAutoUpdate=false;ms.name='v70_sombra_casa';ms.userData.v70=1;scene.add(ms)}
 })()}catch(e){erro('detalhes',e)}
 CF70.info.ms=Math.round(performance.now()-t0);
+})();
+/* =====================================================================
+   V73_CEU (07/12/2026) · ceu com cara de foto. So troca o desenho das nuvens
+   e do brilho em volta do sol dentro do shader do ceu que ja existe
+   (estrelas, lua, aurora, arco-iris e raio continuam iguais).
+    1) cumulos com volume: forma torcida (domain warp), base escura, topo claro
+       iluminado pelo lado do sol e borda prateada contra o sol.
+    2) cirros altos e finos (riscos) quando o tempo esta limpo.
+    3) nuvens perto do horizonte mais finas e misturadas com a nevoa.
+    4) aureola suave em volta do sol e faixa clara no horizonte.
+   Celular ou qualidade baixa: desligado (fica o ceu antigo).
+   CEU73.ligado=false desliga (vale ao recarregar a pista).
+   ===================================================================== */
+var CEU73={ligado:true,feito:0,erros:[]};window.CEU73=CEU73;
+(function(){if(!CEU73.ligado||(typeof MOB!=='undefined'&&MOB)||(typeof GRAF_QUAL!=='undefined'&&GRAF_QUAL<2))return;
+function erro(n,e){var s=n+': '+(e&&e.stack||e);CEU73.erros.push(s);console.error('v73_ceu '+s)}
+var NUV=['#if CLOUDS>0',
+' if(h>0.){',
+'  vec2 p=d.xz/(h+.12)*.42;p+=vec2(uTime*(.010+uCob*.025),uTime*.004);',
+'  vec2 w=vec2(fbm(p*.9+3.1),fbm(p*.9+7.7));',
+'  vec2 q=p*1.25+w*.6;',
+'  float den=fbm(q)*.8+fbm(q*3.1+11.)*.3;',
+'  float cov=mix(.58,.28,uCob);',
+'  float c=smoothstep(cov,cov+.2,den);',
+'  vec2 ls=normalize(uSun.xz+vec2(1e-4))*.11;',
+'  float den2=fbm(q+ls)*.8+fbm((q+ls)*3.1+11.)*.3;',
+'  float lit=clamp((den-den2)*5.+.55,0.,1.);',
+'  float esp=smoothstep(cov+.05,cov+.45,den);',
+'  vec3 cc=mix(uNS*.8,uNL*1.06,lit);',
+'  cc=mix(cc,uNS*.62,esp*.5*(1.-lit*.6));',
+'  float borda=smoothstep(0.,.05,c)*(1.-smoothstep(.05,.45,c));',
+'  cc+=uSolCor*pow(sd,7.)*(.45+1.5*borda)*(1.-uCob*.8);',
+'  cc+=uSolCor*.08*lit*(1.-uCob);',
+'  cc+=vec3(.75,.8,1.)*uRaio*(.4+den*den*2.);',
+'  float lon=smoothstep(0.,.25,h);',
+'  cc=mix(uFog,cc,.3+.7*lon);',
+'  col=mix(col,cc,c*smoothstep(0.,.05,h)*mix(.96,1.,uCob));',
+'  vec2 pc=d.xz/(h+.06)*.15+vec2(uTime*.003,uTime*.001);',
+'  float ci=fbm(vec2(pc.x,pc.y*4.5)+vec2(fbm(pc*2.3)*1.3,0.));',
+'  float cir=smoothstep(.56,.86,ci)*(1.-uCob)*smoothstep(.06,.32,h)*.32*(1.-c);',
+'  col=mix(col,mix(uNL,vec3(1.),.35)+uSolCor*pow(sd,4.)*.25,cir);',
+' }',
+'#endif'].join('\n');
+var HALO=' col+=uSolCor*pow(sd,3.)*.07*(1.-uCob);col=mix(col,uFog*1.04,exp(-max(h,0.)*14.)*.28*(1.-uCob*.5));\n';
+function patch(m){var fs=m.fragmentShader,a=fs.indexOf('#if CLOUDS>0'),b=a>=0?fs.indexOf('#endif',a):-1;
+ if(a<0||b<0)throw new Error('bloco das nuvens nao achado');
+ fs=fs.slice(0,a)+NUV+fs.slice(b+6);
+ var k=' if(uArco>.01';if(fs.indexOf(k)<0)throw new Error('ancora do arco nao achada');fs=fs.replace(k,HALO+k);
+ m.fragmentShader=fs;m.userData.ceu73=1;m.needsUpdate=true;CEU73.feito++}
+var ceu=null,proc=0;
+function acha(){ceu=null;scene.traverse(function(o){if(!ceu&&o.isMesh&&o.material&&o.material.isShaderMaterial&&o.material.side===THREE.BackSide&&o.material.uniforms&&o.material.uniforms.uNL)ceu=o})}
+try{var _r=renderer.render.bind(renderer);
+ renderer.render=function(s,c){if(s===scene&&CEU73.ligado){try{var t=performance.now();
+   if((!ceu||!ceu.parent)&&t-proc>1500){proc=t;acha()}
+   if(ceu&&!ceu.material.userData.ceu73)patch(ceu.material)}catch(e){CEU73.ligado=false;erro('patch',e)}}
+  return _r(s,c)}}catch(e){erro('render',e)}
+})();
+/* =====================================================================
+   V73_PISTA (07/12/2026) · asfalto com cor de asfalto de verdade.
+    1) tom: o asfalto era quase azul-marinho; agora cinza neutro e um pouco
+       mais claro (so a parte escura; faixas pintadas nao mudam), com manchas
+       grandes de sol (mais claro/gasto) e de borracha (mais escuro).
+    2) reflexo do ceu no asfalto mais fraco (era o que deixava a pista azul).
+    3) marcas de freada e de pneu nas curvas: pares de riscos pretos que vem
+       de fora para dentro da curva (linha de corrida), mais fortes no meio.
+   Vale para PC e celular (no celular, menos marcas). Deserto e terra: so 3.
+   PIS73.ligado=false desliga (vale ao recarregar a pista).
+   ===================================================================== */
+var PIS73={ligado:true,info:{tom:0,marcas:0,curvas:0},erros:[]};window.PIS73=PIS73;
+(function(){if(!PIS73.ligado)return;
+function erro(n,e){var s=n+': '+(e&&e.stack||e);PIS73.erros.push(s);console.error('v73_pista '+s)}
+var MOBI=(typeof MOB!=='undefined'&&MOB);
+var sd=73001;function r(){sd=sd*16807%2147483647;return (sd-1)/2147483646}
+var RUI='float p73h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+
+ 'float p73n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(p73h(i),p73h(i+vec2(1.,0.)),f.x),mix(p73h(i+vec2(0.,1.)),p73h(i+vec2(1.,1.)),f.x),f.y);}\n'+
+ 'float p73f(vec2 p){return p73n(p)*.5+p73n(p*2.03+17.)*.25+p73n(p*4.1+5.)*.125+p73n(p*8.3)*.0625;}\n';
+var U_F={value:1};PIS73.uForca=U_F;
+
+/* ---------------- 1+2) tom do asfalto ---------------- */
+try{(function(){if(typeof asfalto==='undefined'||!asfalto)return;
+ if(typeof DESERTO!=='undefined'&&DESERTO)return;
+ var m=asfalto,ant=m.onBeforeCompile,ck=m.customProgramCacheKey;
+ m.onBeforeCompile=function(s,re){if(ant)ant.call(this,s,re);s.uniforms.uP73=U_F;
+  s.vertexShader='varying vec3 vP73w;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvP73w=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='uniform float uP73;varying vec3 vP73w;\n'+RUI+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+
+   '{vec3 p73c=diffuseColor.rgb;float p73l=dot(p73c,vec3(.2126,.7152,.0722));float p73e=1.-smoothstep(.05,.2,p73l);'+
+   'vec3 p73k=mix(vec3(p73l),p73c,.35)*vec3(1.02,1.,.95);'+
+   'float p73g1=p73f(vP73w.xz*.018),p73g2=p73f(vP73w.xz*.07+5.);'+
+   'float p73v=mix(.86,1.16,smoothstep(.3,.75,p73g1))*mix(.94,1.05,p73g2);'+
+   'diffuseColor.rgb=mix(p73c,p73k*1.8*p73v,p73e*uP73);}');
+ };
+ m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|p73'};
+ m.envMapIntensity=Math.min(m.envMapIntensity||.7,.42);if(m.userData)m.userData.env0=m.envMapIntensity;
+ m.needsUpdate=true;PIS73.info.tom=1})()}catch(e){erro('tom',e)}
+
+/* ---------------- 3) marcas de pneu nas curvas ---------------- */
+try{(function(){
+ if(typeof pts==='undefined'||typeof rgt==='undefined'||!N)return;
+ if((typeof DESERTO!=='undefined'&&DESERTO)||(typeof R2!=='undefined'&&R2)||(typeof ARRANCADA!=='undefined'&&ARRANCADA))return;
+ var meia=(typeof HALF==='number'?HALF:12)*.82;
+ // curvatura: quanto a direcao gira em ~6 pontos
+ var cv=new Float32Array(N),PASSO=6;
+ for(var k=0;k<N;k++){var a=rgt[k],b=rgt[(k+PASSO)%N];cv[k]=(a.x*b.z-a.z*b.x)}
+ var lim=.045,zonas=[],i=0;
+ while(i<N){if(Math.abs(cv[i])>lim){var j=i;while(j<N&&Math.abs(cv[j])>lim*.6)j++;if(j-i>8)zonas.push([i,j,cv[(i+j)>>1]>0?1:-1]);i=j+1}else i++}
+ PIS73.info.curvas=zonas.length;
+ var pos=[],al=[],idx=[],nv=0,larg=.26;
+ function risco(k0,k1,lado,fase,forca){// lado: +1/-1 (lado de fora da curva), fase: desloca o risco
+  var pts0=[];for(var k=k0;k<=k1;k++){var kk=((k%N)+N)%N;if(typeof noVao==='function'&&noVao(kk))return;pts0.push(kk)}
+  var n=pts0.length;if(n<4)return;
+  for(var t=0;t<n;t++){var kk=pts0[t],u=t/(n-1);
+   // de fora -> dentro (apice no meio) -> fora
+   var lat=lado*meia*(.75-1.35*Math.sin(u*Math.PI))+fase;
+   var c=pts[kk],rr=rgt[kk],y=(c.y||0)+(rr.y||0)*lat+.035;
+   for(var w=0;w<2;w++){var o=lat+(w?larg:-larg)*.5;pos.push(c.x+rr.x*o,y,c.z+rr.z*o)}
+   var a=Math.sin(u*Math.PI);a=Math.pow(a,.7)*forca*(.55+.45*r());al.push(a,a)}
+  for(t=0;t<n-1;t++){var q=nv+t*2;idx.push(q,q+1,q+2,q+1,q+3,q+2)}nv+=n*2;PIS73.info.marcas++}
+ var por=MOBI?1:3;
+ zonas.forEach(function(z){var lado=-z[2],ini=z[0]-10,fim=z[1]+6;
+  for(var p=0;p<por;p++){var desl=(r()-.5)*3.2,f=.5+r()*.5,a0=ini+Math.round(r()*6),a1=fim-Math.round(r()*6);
+   risco(a0,a1,lado,desl-.8,f);risco(a0,a1,lado,desl+.8,f)}});
+ if(!nv)return;
+ var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aA',new THREE.Float32BufferAttribute(al,1));g.setIndex(idx);
+ var mt=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,fog:true,
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uF:{value:.5}}]),
+  vertexShader:'attribute float aA;varying float vA;varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vA=aA;vec4 wp=modelMatrix*vec4(position,1.);vW=wp.xyz;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
+  fragmentShader:'uniform float uF;varying float vA;varying vec3 vW;\n#include <fog_pars_fragment>\n'+RUI+'void main(){float n=p73n(vW.xz*vec2(1.7,.9))*.6+p73n(vW.xz*6.)*.4;float a=vA*uF*smoothstep(.15,.55,n);gl_FragColor=vec4(vec3(.012,.012,.014),a);\n#include <fog_fragment>\n}'});
+ var me=new THREE.Mesh(g,mt);me.name='v73_marcas';me.frustumCulled=false;me.renderOrder=1;me.userData.v73=1;scene.add(me);PIS73.marcas=me})()}catch(e){erro('marcas',e)}
+})();
+/* =====================================================================
+   V73_CENARIO (07/12/2026) · verde de natureza de verdade.
+   O gramado, o capim, as arvores e os arbustos estavam verde-neon.
+    1) tira o excesso de saturacao SO das cores verdes (o resto nao muda) e
+       puxa um pouco para o verde-oliva, como em foto.
+    2) chao gramado: manchas grandes de grama seca/amarelada e de grama mais
+       escura e umida, para nao parecer um tapete liso.
+    3) copas das arvores: cada arvore com um tom um pouco diferente.
+   PC e celular (so troca de cor, nao pesa). CEN73.ligado=false desliga;
+   CEN73.forca (0..1) controla o quanto muda.
+   ===================================================================== */
+var CEN73={ligado:true,forca:1,info:{materiais:0,chao:0},erros:[]};window.CEN73=CEN73;
+(function(){if(!CEN73.ligado)return;
+function erro(n,e){var s=n+': '+(e&&e.stack||e);CEN73.erros.push(s);console.error('v73_cenario '+s)}
+var U_F={value:CEN73.forca};CEN73.uForca=U_F;
+var RUI='float c73h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+
+ 'float c73n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(c73h(i),c73h(i+vec2(1.,0.)),f.x),mix(c73h(i+vec2(0.,1.)),c73h(i+vec2(1.,1.)),f.x),f.y);}\n'+
+ 'float c73f(vec2 p){return c73n(p)*.5+c73n(p*2.03+17.)*.25+c73n(p*4.1+5.)*.125+c73n(p*8.3)*.0625;}\n'+
+ // verde -> verde de foto: menos saturado, mais oliva, um pouco mais escuro
+ 'vec3 c73Verde(vec3 c73a,float c73f1,float c73d){float c73y=dot(c73a,vec3(.2126,.7152,.0722));float c73v=clamp((c73a.g-max(c73a.r,c73a.b))/(c73a.g+.0001)*1.8,0.,1.)*c73f1;'+
+ 'vec3 c73b=mix(vec3(c73y),c73a,1.-c73d)*vec3(1.06,.96,.82);return mix(c73a,c73b*.92,c73v);}\n';
+var JA=new Set();
+// tipo: 'chao' (manchas grandes), 'copa' (tom por arvore), 'veg' (so a cor)
+function aplica(m,tipo){if(!m||JA.has(m)||!m.onBeforeCompile)return;if(m.isShaderMaterial||m.isMeshBasicMaterial)return;JA.add(m);
+ var ant=m.onBeforeCompile,ck=m.customProgramCacheKey,des=tipo==='copa'?.32:.42;
+ m.onBeforeCompile=function(s,re){if(ant&&ant!==THREE.Material.prototype.onBeforeCompile)ant.call(this,s,re);s.uniforms.uC73=U_F;
+  if(s.fragmentShader.indexOf('#include <color_fragment>')<0)return;
+  var mundo=tipo!=='veg';
+  if(mundo){s.vertexShader='varying vec3 vC73w;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+
+   '#ifdef USE_INSTANCING\nvC73w=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;'+(tipo==='copa'?'vC73w.xz=(modelMatrix*instanceMatrix[3]).xz;':'')+'\n#else\nvC73w=(modelMatrix*vec4(transformed,1.)).xyz;'+(tipo==='copa'?'vC73w.xz=modelMatrix[3].xz;':'')+'\n#endif')}
+  var x='{vec3 c73c=c73Verde(diffuseColor.rgb,uC73,'+des.toFixed(2)+');';
+  if(tipo==='chao')x+='float c73m1=c73f(vC73w.xz*.012),c73m2=c73f(vC73w.xz*.05+3.),c73m3=c73n(vC73w.xz*.6);'+
+   'float c73se=smoothstep(.52,.72,c73m1)*uC73;float c73um=smoothstep(.58,.78,1.-c73m2)*uC73;float c73l=dot(c73c,vec3(.2126,.7152,.0722));'+
+   'c73c=mix(c73c,vec3(c73l*1.25,c73l*1.12,c73l*.62),c73se*.55);c73c*=mix(1.,.78,c73um*.6);c73c*=.92+.16*c73m3;';
+  if(tipo==='copa')x+='float c73t=c73h(floor(vC73w.xz*.37));c73c*=mix(vec3(.86,.9,.8),vec3(1.08,1.04,.92),c73t*uC73+(1.-uC73)*.5);';
+  x+='diffuseColor.rgb=c73c;}';
+  s.fragmentShader='uniform float uC73;\n'+(mundo?'varying vec3 vC73w;\n':'')+RUI+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+x)};
+ m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|c73'+tipo};m.needsUpdate=true;CEN73.info.materiais++}
+try{
+ scene.traverse(function(o){if(!o.isMesh||!o.material)return;var ms=Array.isArray(o.material)?o.material:[o.material];var p=o.geometry&&o.geometry.parameters,u=o.userData||{};
+  ms.forEach(function(m){
+   if(p&&p.width===2800&&m.vertexColors){aplica(m,'chao');CEN73.info.chao++;return}
+   if(u.veg==='grama'||u.veg==='enfeite'){aplica(m,'veg');return}
+   if(u.veg==='arvore'){var ck=m.customProgramCacheKey?String(m.customProgramCacheKey()):'';aplica(m,ck.indexOf('folha')>=0?'copa':'veg')}})});
+ if(typeof GC!=='undefined'&&GC.grama&&GC.grama.material)aplica(GC.grama.material,'veg');
+}catch(e){erro('materiais',e)}
+})();
+/* =====================================================================
+   V73_CARROS (07/12/2026) · carro "pisando" no chao + acabamento de imagem.
+    1) sombra de contato: uma mancha escura e macia embaixo de cada carro
+       (mais forte embaixo das rodas), do tamanho do carro, que gira com ele
+       e some quando o carro pula. Tira aquela impressao de carro flutuando.
+    2) acabamento de imagem (no filtro final que ja existe): sombras menos
+       azuladas e cores um pouco menos estouradas, como foto de camera.
+   PC e celular (no celular so a 1). CAR73.ligado=false desliga;
+   CAR73.grade=0 desliga so o acabamento.
+   ===================================================================== */
+var CAR73={ligado:true,grade:1,info:{sombras:0,grade:0},erros:[]};window.CAR73=CAR73;
+(function(){if(!CAR73.ligado)return;
+function erro(n,e){var s=n+': '+(e&&e.stack||e);CAR73.erros.push(s);console.error('v73_carros '+s)}
+var MOBI=(typeof MOB!=='undefined'&&MOB);
+
+/* ---------------- 1) sombra de contato ---------------- */
+var tx=null;
+function textura(){var c=document.createElement('canvas');c.width=128;c.height=256;var g=c.getContext('2d');
+ // mancha geral macia
+ var gr=g.createRadialGradient(64,128,10,64,128,128);gr.addColorStop(0,'rgba(0,0,0,.85)');gr.addColorStop(.55,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');
+ g.save();g.translate(64,128);g.scale(.5,1);g.translate(-64,-128);g.fillStyle=gr;g.fillRect(-64,0,256,256);g.restore();
+ // quatro rodas mais escuras
+ [[30,58],[98,58],[30,198],[98,198]].forEach(function(p){var r=g.createRadialGradient(p[0],p[1],2,p[0],p[1],30);r.addColorStop(0,'rgba(0,0,0,.9)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(p[0]-32,p[1]-32,64,64)});
+ var t=new THREE.CanvasTexture(c);return t}
+var geo=null,mat=null,lista=[];
+function medida(k){var m=k.m&&k.m.g;if(!m)return [2.4,3.6];var rot=m.rotation.y,b=new THREE.Box3();m.rotation.y=0;m.updateMatrixWorld(true);b.setFromObject(m);m.rotation.y=rot;m.updateMatrixWorld(true);
+ var s=b.getSize(new THREE.Vector3());if(!(s.x>.5&&s.z>.5&&s.x<20&&s.z<20))return [2.4,3.6];return [s.x,s.z]}
+function cria(k){if(!tx){tx=textura();geo=new THREE.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);
+  mat=new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,opacity:.62,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6})}
+ var sz=medida(k),me=new THREE.Mesh(geo,mat);me.scale.set(sz[0]*1.08,1,sz[1]*1.04);me.renderOrder=2;me.frustumCulled=false;me.name='v73_sombra';me.userData.v73=1;
+ me.userData.dim=sz;scene.add(me);CAR73.info.sombras++;return me}
+var _v=new THREE.Vector3();
+function atualiza(){var ks=typeof karts!=='undefined'?karts:null;if(!ks)return;
+ for(var i=0;i<ks.length;i++){var k=ks[i],it=lista[i];
+  var g0=k&&k.m&&k.m.g;if(!g0||!g0.parent){if(it)it.s.visible=false;continue}
+  if(!it||it.k!==k||it.m!==g0){if(it){scene.remove(it.s)}it=lista[i]={k:k,m:g0,s:cria(k)}}
+  var s=it.s,m=g0;m.getWorldPosition(_v);
+  // altura do chao: posicao do carro no chao (k.y) quando nao esta no ar
+  var y=(typeof k.y==='number'?k.y:_v.y),alto=Math.max(0,_v.y-y);
+  var ar=(k.voo||k.queda)?1:0;
+  var f=ar?Math.max(0,1-alto/4):1;
+  s.visible=m.visible!==false&&f>.02;s.position.set(_v.x,y+.03,_v.z);var e=m.matrixWorld.elements;s.rotation.y=Math.atan2(e[8],e[10]);
+  s.material.opacity=.62;s.scale.x=it.s.userData.dim[0]*1.08*(1+.3*(1-f));s.scale.z=it.s.userData.dim[1]*1.04*(1+.3*(1-f));
+  if(ar){s.visible=s.visible&&f>.05}}
+ for(i=ks.length;i<lista.length;i++){if(lista[i]){scene.remove(lista[i].s);lista[i]=null}}}
+
+/* ---------------- 2) acabamento de imagem ---------------- */
+var U_G={value:CAR73.grade};CAR73.uGrade=U_G;
+function grade(){if(MOBI||typeof mComp==='undefined'||!mComp||!mComp.fragmentShader)return;if(mComp.userData&&mComp.userData.g73)return;
+ var fs=mComp.fragmentShader,k='col=mix(col,gg,uCine);}';if(fs.indexOf(k)<0)throw new Error('ancora do filtro nao achada');
+ var G='\n {float l73=dot(col,vec3(.299,.587,.114));float sh73=1.-smoothstep(.04,.5,l73);float az73=clamp((col.b-max(col.r,col.g))*3.,0.,1.);'+
+  'col=mix(col,vec3(l73)*vec3(1.03,1.,.95),sh73*az73*.5*uG73);'+
+  'float mx73=max(col.r,max(col.g,col.b)),mn73=min(col.r,min(col.g,col.b));float sat73=(mx73-mn73)/(mx73+.001);'+
+  'col=mix(vec3(l73),col,mix(1.,.9,smoothstep(.45,.95,sat73)*uG73));}';
+ mComp.fragmentShader=fs.replace('uniform float uBrilho,','uniform float uG73,uBrilho,').replace(k,k+G);
+ if(mComp.fragmentShader.indexOf('uniform float uG73')<0)mComp.fragmentShader='uniform float uG73;\n'+mComp.fragmentShader;
+ mComp.uniforms.uG73=U_G;mComp.userData=mComp.userData||{};mComp.userData.g73=1;mComp.needsUpdate=true;CAR73.info.grade=1}
+try{grade()}catch(e){erro('grade',e)}
+
+try{var _r=renderer.render.bind(renderer);
+ renderer.render=function(s,c){if(s===scene&&CAR73.ligado){try{atualiza();U_G.value=CAR73.grade}catch(e){erro('sombra',e);CAR73.ligado=false;lista.forEach(function(it){if(it)it.s.visible=false})}}
+  return _r(s,c)}}catch(e){erro('render',e)}
 })();
 /* ===== v65 REPLAY com câmeras de TV + MODO FOTO.
    Grava posição/rotação/estado de todos os carros (20 amostras por segundo, últimos 80 s) em buffers circulares.
