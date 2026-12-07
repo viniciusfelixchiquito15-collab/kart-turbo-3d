@@ -14082,6 +14082,40 @@ var DIR75={ligado:true,ok:false,esp:{}};window.DIR75=DIR75;
    m.pv.rotation.z+=k.st*vr*.04*S.roll;
    m.pv.rotation.x+=Math.max(-.05,Math.min(.06,-(k.a75||0)*.0011*S.pitch))}catch(e){}return r};
  DIR75.ok=true}catch(e){console.error('v75_direcao: '+e)}})();
+/* ===== V75_ERROS: os rivais do computador erram de vez em quando, como gente (antes pilotavam perfeito o tempo todo).
+   Erros: ABRE DEMAIS na curva (vira pouco e passa do ponto), FREIA FORA DE HORA antes da curva,
+   RODA na curva (so no Facil e no Medio, raro), HESITA na reta (tira o pe um instante).
+   Quantos por minuto depende da dificuldade (Facil erra muito, Super dificil quase nunca); erram mais na chuva/neve
+   e quando voce esta colado atras deles. Depois de um erro, o rival fica uns segundos sem errar de novo.
+   Opcao "Rivais erram" (OP.erro75): 0 Nunca (como antes), 1 Às vezes (padrao). ER75.ligado=false desliga. ===== */
+var ER75={ligado:true,n:0,tipos:{largo:0,freio:0,rodou:0,hesita:0}};window.ER75=ER75;
+(function(){if(!ER75.ligado)return;try{
+ if(typeof v65Opcao==='function')v65Opcao('erro75','Rivais erram',['Nunca','Às vezes'],'Os rivais do computador às vezes abrem demais na curva, freiam fora de hora, tiram o pé ou rodam. No Fácil erram mais; no Super difícil quase nunca.',1);
+ var RATE=[3.2,1.7,.85,.4,.25];   // erros por minuto, por dificuldade
+ function liga(){return typeof OP==='undefined'||OP.erro75===undefined||(OP.erro75|0)===1}
+ function pode(k){if(k.hu>=0||k.fin||k.fora||k.queda||k.voo||k.spin>0)return false;if(typeof state==='undefined'||state!=='race')return false;
+  if(typeof ARRANCADA!=='undefined'&&ARRANCADA)return false;if(typeof two!=='undefined'&&two)return false;
+  try{if(typeof CAR!=='undefined'&&CAR&&CAR.ev&&(CAR.ev.tipo==='drift'||CAR.ev.tipo==='tutorial'))return false}catch(e){}return true}
+ function pressao(k){try{for(var i=0;i<karts.length;i++){var h=karts[i];if(h.hu<0||h===k)continue;var dx=k.x-h.x,dz=k.z-h.z;if(dx*dx+dz*dz<160&&h.prog<k.prog)return true}}catch(e){}return false}
+ var ai0=aiIn;aiIn=function(k,dt){var r=ai0.apply(this,arguments);try{
+   if(!r||!liga()||!pode(k)){k.er75=null;return r}
+   var e=k.er75;
+   if(e){e.t-=dt;
+    if(e.tipo==='largo')r.st*=.3;
+    else if(e.tipo==='freio'){r.a=0;r.b=1;r.n=0}
+    else if(e.tipo==='hesita'){r.a=0;r.n=0}
+    if(e.t<=0){k.er75=null;k.cool75=6+Math.random()*7}return r}
+   if(k.cool75>0){k.cool75-=dt;return r}
+   var dif=OP.modo===2?1:(OP.dif|0),rate=RATE[Math.max(0,Math.min(RATE.length-1,dif))]/60;
+   if(OP.clima>0)rate*=1.5;if(pressao(k))rate*=1.6;
+   if(Math.random()>=rate*dt)return r;
+   var curva=Math.abs(r.st)>.18&&k.v>24,tipo;
+   if(curva){var x=Math.random();tipo=dif<=1&&k.v>30&&x<.18?'rodou':x<.62?'largo':'freio'}else tipo='hesita';
+   ER75.n++;ER75.tipos[tipo]++;
+   if(tipo==='rodou'){k.spin=1.2;k.v*=.85;k.cool75=9+Math.random()*6;return r}
+   k.er75={tipo:tipo,t:tipo==='largo'?.55+Math.random()*.35:tipo==='freio'?.18+Math.random()*.12:.45+Math.random()*.4}
+  }catch(err){}return r};
+}catch(e){console.error('v75_erros: '+e)}})();
 /* ===== v65 REPLAY com câmeras de TV + MODO FOTO.
    Grava posição/rotação/estado de todos os carros (20 amostras por segundo, últimos 80 s) em buffers circulares.
    Botão "Replay" na tela de resultado: câmeras fixas de beira de pista que trocam sozinhas, aérea, perto da roda e atrás;
