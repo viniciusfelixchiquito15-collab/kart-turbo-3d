@@ -2829,7 +2829,9 @@ function sfxTrovao(){burst(2.4,.5,420,'lowpass',45);burst(.35,.2,2200,'lowpass',
    ULTRA: texturas com relevo, reflexos de cada lugar e cenários detalhados.
    ===================================================================== */
 // ruído que se repete sem emenda
-function hash2(x,y){var h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)}
+// hash2 com tabela: mesmo resultado exato, calculado uma vez so por ponto inteiro (texturas abrem bem mais rapido)
+var H2S=1024,H2T=new Float64Array(H2S*H2S).fill(-1);function hash2c(x,y){var h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)}
+function hash2(x,y){if(x>=0&&y>=0&&x<H2S&&y<H2S&&(x|0)===x&&(y|0)===y){var k=y*H2S+x,v=H2T[k];if(v<0)v=H2T[k]=hash2c(x,y);return v}return hash2c(x,y)}
 function ruidoT(u,v,f){var x=u*f,y=v*f,i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,i0=((i%f)+f)%f,j0=((j%f)+f)%f,i1=(i0+1)%f,j1=(j0+1)%f;a=a*a*(3-2*a);b=b*b*(3-2*b);var p=hash2(i0,j0),q=hash2(i1,j0),r=hash2(i0,j1),s=hash2(i1,j1);return p+(q-p)*a+(r-p)*b+(p-q-r+s)*a*b}
 function fbmT(u,v,f,n){var s=0,a=.5;for(var q=0;q<n;q++){s+=a*ruidoT(u,v,f<<q);a*=.5}return s/(1-Math.pow(.5,n))}
 // textura a partir de uma função (u,v) -> [r,g,b,altura,aspereza]; devolve cor, relevo e aspereza
@@ -12478,6 +12480,18 @@ renderer.render=function(s,c){FPS65.camAtual=c;
 var _rf65=renderFrame;
 renderFrame=function(){try{if(FPS65.cull){if(!FPS65.preparado&&state!=='menu'){FPS65.preparado=true;cull65Preparar()}if(FPS65.preparado){if(FPS65.quadros===300)cull65Preparar();cull65Quadro()}}}catch(e){console.error('cull65: '+e);FPS65.cull=false}
  return _rf65.apply(this,arguments)};
+
+/* ---------- V75: apresentacao da pista (camera passeando ~9 s antes da largada) ----------
+   - toque/clique na tela pula (antes so teclado/controle; no celular nao tinha como pular)
+   - opcao "Apresentação da pista": Sempre / Só na 1ª vez de cada pista (padrao) / Nunca ---------- */
+(function(){try{
+ if(typeof v65Opcao==='function')v65Opcao('intro75','Apresentação da pista',['Sempre','Só na 1ª vez de cada pista','Nunca'],'A câmera passeando pela pista antes da largada (uns 9 segundos). Dá para pular tocando na tela ou apertando Enter.',1);
+ var vistas={};try{vistas=JSON.parse(localStorage.getItem('kt_intro75')||'{}')||{}}catch(e){}
+ var ab0=abertura;abertura=function(){var r=ab0.apply(this,arguments);try{var op=OP.intro75===undefined?1:OP.intro75|0,id=String(typeof P!=='undefined'&&P&&P.n||'');
+   if(op===2||(op===1&&vistas[id]))requestAnimationFrame(function(){try{pularAbertura()}catch(e){}});
+   else{vistas[id]=1;try{localStorage.setItem('kt_intro75',JSON.stringify(vistas))}catch(e){}}}catch(e){console.error('intro75: '+e)}return r};
+ addEventListener('pointerdown',function(){try{if(state==='intro'&&!modoUI())pularAbertura()}catch(e){}},true);
+}catch(e){console.error('intro75: '+e)}})();
 /* ===== V65_EFEITOS: efeitos no carro (v65). Aproveita o que ja existe (particulas emit(), marcas do graf_vel, chamas m.fl,
    cones dos farois, riscos/desfoque do nitro no mComp) e acrescenta:
    - pipocos (estouros) no escapamento ao tirar o pe em alta + nucleo azul do nitro mais forte (Alto/Ultra)
