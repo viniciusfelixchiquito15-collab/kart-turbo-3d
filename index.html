@@ -12329,7 +12329,7 @@ if(typeof GV_FOV_EXTRA!=='undefined'){GV_V0=110;GV_V1=380;GV_FOV_EXTRA=9;GV_TREM
    FPS65.cull=false desliga o (2). O contador de FPS ja existia ("Mostrar FPS", salvo nas opcoes). ===== */
 var FPS65={cull:true,ok:false,blocos:[],limites:[],trocados:0,divididos:0,rtU:null,rtF:null,mEasu:null,mRcas:null,quadros:0};
 window.FPS65=FPS65;
-OP.fsr=0;try{(function(){var s=JSON.parse(localStorage.getItem(CHAVE)||'{}');if(typeof s.fsr==='number'&&isFinite(s.fsr))OP.fsr=Math.max(0,Math.min(3,Math.round(s.fsr)))})()}catch(e){}
+OP.fsr=0;try{(function(){var s=JSON.parse(localStorage.getItem(CHAVE)||'{}');if(typeof s.fsr==='number'&&isFinite(s.fsr))OP.fsr=s.fsr>0?1:0})()}catch(e){}
 function fsr65Ativo(){return !!(post&&OP.fsr>0&&mComp&&mFinal)}
 
 /* ---------- (1) FSR simplificado ---------- */
@@ -12386,9 +12386,9 @@ function fsr65Ativo(){return !!(post&&OP.fsr>0&&mComp&&mFinal)}
   _pass65(FPS65.mRcas,null)};
  FPS65.ok=true}catch(e){console.error('fsr65: '+e)}})();
 
-// resolucao: com o FSR ligado a escala vem dele (77/67/59%), no lugar da "Ampliação"
+// resolucao: FSR so liga/desliga; a escala vem da "Ampliação" (se 100%, usa 77%) e vale para qualquer Resolucao
 var _resize65=resize;
-resize=function(){if(!fsr65Ativo())return _resize65.apply(this,arguments);var e=OP.scale;OP.scale=OP.fsr;try{return _resize65.apply(this,arguments)}finally{OP.scale=e}};
+resize=function(){if(!fsr65Ativo())return _resize65.apply(this,arguments);var e=OP.scale;OP.scale=OP.scale>0?OP.scale:1;try{return _resize65.apply(this,arguments)}finally{OP.scale=e}};
 var _aplicar65=aplicar;
 aplicar=function(k){if(k==='fsr'){QS=1;resize();sujo=true;return}return _aplicar65.apply(this,arguments)};
 var _padrao65=padrao;padrao=function(){OP.fsr=0;return _padrao65.apply(this,arguments)};
@@ -12398,7 +12398,7 @@ SO_POS.push('fsr');
 (function(){try{var ix=-1;for(var i=0;i<cfgItens.length;i++)if(cfgItens[i].k==='scale'){ix=i;break}if(ix<0)return;
  var d=document.createElement('div');d.className='row';d.innerHTML='<span>Aumentar imagem (tipo FSR)</span><b>‹</b><em></em><b>›</b>';
  var ref=cfgItens[ix].el;ref.parentNode.insertBefore(d,ref.nextSibling);
- cfgItens.splice(ix+1,0,{k:'fsr',ops:['Desligado','Qualidade (77%)','Equilibrado (67%)','Desempenho (59%)'],dica:'Desenha menor e amplia com nitidez, parecido com o FSR da AMD. Mais FPS, imagem quase igual. Ligado, ele manda na Ampliação.',el:d,val:d.querySelector('em')});
+ cfgItens.splice(ix+1,0,{k:'fsr',ops:['Desligado','Ligado'],dica:'Liga o FSR (parecido com o da AMD): mais FPS com imagem quase igual. Vale para qualquer Resolução. A porcentagem vem da Ampliação; se ela estiver em 100%, usa 77%.',el:d,val:d.querySelector('em')});
  // os indices das linhas mudaram: refaz os cliques
  cfgItens.forEach(function(it,idx){if(!it.ops)return;var b=it.el.querySelectorAll('b');
   b[0].onclick=function(e){e.stopPropagation();cfgSel=idx;mudar(it,-1)};b[1].onclick=function(e){e.stopPropagation();cfgSel=idx;mudar(it,1)};
