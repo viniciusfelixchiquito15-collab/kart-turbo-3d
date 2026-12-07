@@ -1,5 +1,5 @@
 // Service worker do Kart Turbo 3D. Para publicar uma versao nova, mude o numero abaixo.
-var VERSAO = 'kt3d-v83';
+var VERSAO = 'kt3d-v93';
 var ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQUIVOS) }).then(function () { return self.skipWaiting() }));
