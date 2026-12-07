@@ -10950,6 +10950,72 @@ ACOES.v65mVer=function(){telaMedalhas(telaConquistas)};
 ACOES.v65mVolta=function(){(V65M_VOLTA||telaMapa)()};
 (function(){var tc=telaConquistas;telaConquistas=function(){var r=tc.apply(this,arguments);try{var cx=$('ov').firstChild,c=cx&&cx.querySelector('.crolo');if(c&&!cx.querySelector('[data-a="v65mVer"]')){c.insertAdjacentHTML('afterbegin',bot('v65mVer','','🎖️ VER MEDALHAS ('+v65mConta()+' de '+V65M_LISTA.length+')','cb grande'));var b=cx.querySelector('[data-a="v65mVer"]');b.onclick=function(){ACOES.v65mVer()};marcar()}}catch(_){}return r}})();
 /* =====================================================================
+   v75 · DESAFIOS DO DIA (so na carreira; treino, desafio livre e 2 jogadores nao contam)
+   3 desafios por dia (sorteados pela data: o mesmo dia tem sempre os mesmos 3), cada um paga moedas.
+   Cumprir os 3 da um bonus. Trocam sozinhos no dia seguinte (data do aparelho).
+   Painel no calendario da carreira (coluna da direita) e aviso na tela quando cumpre.
+   Usa o acompanhamento das medalhas (V65M_S: batidas, giros, nitro, posicoes, poderes) + contador proprio de drifts.
+   Save: SV.d75 = {dia:'aaaa-mm-dd', ids:[...], prog:{id:n}, ok:{id:1}, bonus:0, total:n}. D75.ligado=false desliga.
+   ===================================================================== */
+var D75={ligado:true,BONUS:500,drifts:0,drOn:false,fila:[],t:0};window.D75=D75;
+// [id, icone, texto, moedas, meta (para os que somam varias corridas), teste(R,S,ev,k,ctx)]
+var D75_LISTA=[
+ ['vence','🥇','Vença uma corrida',350,1,function(c){return c.corrida&&c.R.pos===1&&c.fin}],
+ ['podio2','🏆','Suba ao pódio 2 vezes',350,2,function(c){return c.corrida&&c.R.pos<=3&&c.fin}],
+ ['provas3','📅','Termine 3 provas da carreira',300,3,function(c){return c.fin}],
+ ['limpa','🧼','Termine uma corrida sem bater no muro',400,1,function(c){return c.corrida&&c.fin&&c.S.bat===0}],
+ ['semgiro','🎯','Termine uma corrida sem rodar nenhuma vez',250,1,function(c){return c.corrida&&c.fin&&c.S.giro===0}],
+ ['drift15','💨','Faça 15 drifts numa prova',300,1,function(c){return c.drifts>=15}],
+ ['nitro5','🔥','Use o nitro 5 vezes numa prova',200,1,function(c){return c.S.nit>=5}],
+ ['ultrap3','⚡','Ganhe 3 posições numa corrida',300,1,function(c){return c.S.ganhou>=3}],
+ ['poderes3','🎁','Pegue 3 poderes numa prova',200,1,function(c){return c.S.caixas>=3}],
+ ['semnitro','🧘','Chegue no pódio sem usar o nitro',350,1,function(c){return c.corrida&&c.fin&&c.R.pos<=3&&!c.S.usouNit}],
+ ['inteiro','🔧','Termine uma corrida com menos de 10% de dano',300,1,function(c){return c.corrida&&c.fin&&c.dano<.1}],
+ ['chuva','🌧️','Termine uma prova na chuva ou na neve',300,1,function(c){return c.fin&&c.chuva}],
+ ['noite','🌙','Termine uma prova de noite',250,1,function(c){return c.fin&&c.ev.hora===2}]];
+function d75Hoje(){var d=new Date(),m=d.getMonth()+1,a=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(a<10?'0':'')+a}
+function d75Sorteia(dia){var s=0;for(var i=0;i<dia.length;i++)s=(s*31+dia.charCodeAt(i))>>>0;
+ function r(){s=(s*1103515245+12345)>>>0;return s/4294967296}
+ var l=D75_LISTA.map(function(x){return x[0]}),out=[];while(out.length<3&&l.length){var i=Math.floor(r()*l.length);out.push(l.splice(i,1)[0])}
+ // nunca "sem nitro" junto com "nitro 5"
+ if(out.indexOf('semnitro')>=0&&out.indexOf('nitro5')>=0)out[out.indexOf('nitro5')]=l.filter(function(x){return out.indexOf(x)<0&&x!=='nitro5'})[0]||'provas3';
+ return out}
+function d75Save(){if(!SV)return null;var dia=d75Hoje(),d=SV.d75;
+ if(!d||typeof d!=='object')d=SV.d75={total:0};
+ if(d.dia!==dia){d.dia=dia;d.ids=d75Sorteia(dia);d.prog={};d.ok={};d.bonus=0}return d}
+function d75Def(id){for(var i=0;i<D75_LISTA.length;i++)if(D75_LISTA[i][0]===id)return D75_LISTA[i];return null}
+function d75Ativo(){try{return D75.ligado&&typeof v65mAtivo==='function'&&v65mAtivo()}catch(e){return false}}
+/* ---------- aviso na tela ---------- */
+(function(){var st=document.createElement('style');st.textContent='#d75av{position:fixed;left:50%;top:9%;z-index:61;display:flex;gap:.7em;align-items:center;padding:.55em 1.2em .55em .8em;border-radius:1em;background:linear-gradient(120deg,rgba(6,40,22,.94),rgba(16,26,50,.94));border:2px solid #3ddc84;color:#fff;font:700 clamp(12px,2.2vmin,19px) system-ui,Arial;box-shadow:0 0 24px rgba(61,220,132,.45);transform:translate(-50%,-180%);transition:transform .45s cubic-bezier(.2,1.4,.4,1);pointer-events:none;max-width:86vw}#d75av.ver{transform:translate(-50%,0)}#d75av i{font-style:normal;font-size:1.9em}#d75av small{display:block;color:#3ddc84;font-size:.72em;letter-spacing:.08em}#d75av em{display:block;font-style:normal;color:#ffd23f}'+
+ '.d75p{margin-top:.8em;padding:.7em .9em;border-radius:.9em;background:rgba(10,30,22,.55);border:2px solid rgba(61,220,132,.55)}.d75p h3{margin:0 0 .4em;font-size:1em;letter-spacing:.05em;color:#3ddc84}.d75p p{margin:.3em 0;display:flex;gap:.55em;align-items:center;font-size:.92em}.d75p p i{font-style:normal;font-size:1.3em;width:1.4em;text-align:center}.d75p p span{flex:1}.d75p p b{color:#ffd23f;white-space:nowrap}.d75p p.ok{opacity:.6}.d75p p.ok span{text-decoration:line-through}.d75p small{display:block;opacity:.75;margin-top:.4em}';document.head.appendChild(st)})();
+function d75Aviso(ic,titulo,txt,extra){D75.fila.push([ic,titulo,txt,extra]);d75Mostra()}
+function d75Mostra(){if(D75.t||!D75.fila.length)return;var a=D75.fila.shift(),e=document.getElementById('d75av');if(!e){e=document.createElement('div');e.id='d75av';document.body.appendChild(e)}
+ e.innerHTML='<i>'+a[0]+'</i><span><small>'+a[1]+'</small><b>'+a[2]+'</b><em>'+a[3]+'</em></span>';void e.offsetWidth;e.classList.add('ver');
+ try{tone(659,.12,'triangle',.09,880);tone(880,.2,'triangle',.08,1318,.12)}catch(_){}
+ D75.t=setTimeout(function(){e.classList.remove('ver');D75.t=setTimeout(function(){D75.t=0;d75Mostra()},500)},3400)}
+/* ---------- fim da prova: confere os 3 desafios ---------- */
+function d75Fim(R,S){var d=d75Save();if(!d||!R||!S||R.saiu)return;var ev=CAR&&CAR.ev;if(!ev)return;var k=karts[0],t=ev.tipo;
+ var c={R:R,S:S,ev:ev,k:k,fin:!!k.fin&&!R.caiu,corrida:(t==='corrida'||t==='copa'||t==='elim')&&!CAR.solo,drifts:D75.drifts,chuva:!!ev.clima||(typeof OP!=='undefined'&&OP.clima>0),
+  dano:(typeof D74!=='undefined'&&D74.total&&k.d74)?D74.total(k.d74):0};
+ var ganho=0;d.ids.forEach(function(id){if(d.ok[id])return;var x=d75Def(id);if(!x)return;var passou=false;try{passou=!!x[5](c)}catch(e){}
+  if(!passou)return;d.prog[id]=(d.prog[id]||0)+1;if(d.prog[id]>=x[4]){d.ok[id]=1;ganho+=x[3];d75Aviso(x[1],'DESAFIO DO DIA CUMPRIDO!',x[2],'+'+milhar(x[3])+' 🪙')}});
+ if(!d.bonus&&d.ids.every(function(id){return d.ok[id]})){d.bonus=1;ganho+=D75.BONUS;d75Aviso('🌟','OS 3 DESAFIOS DE HOJE!','Dia completo','+'+milhar(D75.BONUS)+' 🪙 de bônus')}
+ if(ganho){SV.dinheiro=(SV.dinheiro||0)+ganho;d.total=(d.total||0)+ganho}}
+/* ---------- painel no calendario ---------- */
+function d75Painel(){var d=d75Save();if(!d)return '';var agora=new Date(),fim=new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()+1),h=Math.max(0,Math.floor((fim-agora)/36e5)),mi=Math.max(0,Math.floor((fim-agora)/6e4)%60);
+ return '<div class="d75p"><h3>📅 DESAFIOS DO DIA</h3>'+d.ids.map(function(id){var x=d75Def(id);if(!x)return '';var ok=d.ok[id],pr=x[4]>1&&!ok?' ('+(d.prog[id]||0)+'/'+x[4]+')':'';
+   return '<p class="'+(ok?'ok':'')+'"><i>'+(ok?'✅':x[1])+'</i><span>'+x[2]+pr+'</span><b>'+(ok?'feito':'+'+milhar(x[3])+' 🪙')+'</b></p>'}).join('')+
+  '<small>'+(d.bonus?'🌟 Dia completo! Bônus de '+milhar(D75.BONUS)+' 🪙 recebido.':'Cumpra os 3 e ganhe mais '+milhar(D75.BONUS)+' 🪙.')+' Novos desafios em '+h+'h'+(mi<10?'0':'')+mi+'.</small></div>'}
+/* ---------- ganchos ---------- */
+(function(){if(!D75.ligado)return;try{
+ var cp=carPasso;carPasso=function(dt){var r=cp.apply(this,arguments);try{if(d75Ativo()&&state==='race'){var k=karts[0];if(k&&!k.fin){var on=!!(k.dr&&k.dr.on);if(on&&!D75.drOn)D75.drifts++;D75.drOn=on}}}catch(_){}return r};
+ var cl=carLargar;carLargar=function(){D75.drifts=0;D75.drOn=false;return cl.apply(this,arguments)};
+ // pega o acompanhamento das medalhas ANTES de ele ser apagado no fim da prova
+ var cr=carRegistrar;carRegistrar=function(){var tinha=!CAR||!!CAR.res,ativo=d75Ativo(),S=typeof V65M_S!=='undefined'?V65M_S:null,r=cr.apply(this,arguments);
+  if(!tinha&&ativo&&CAR&&CAR.res){try{d75Fim(CAR.res,S);carreiraGravar()}catch(e){console.error('v75_desafios fim: '+e)}}return r};
+ var tm=telaMapa;telaMapa=function(){var r=tm.apply(this,arguments);try{var l=document.querySelector('#ov .lado2');if(l&&!l.querySelector('.d75p'))l.insertAdjacentHTML('beforeend',d75Painel())}catch(e){console.error('v75_desafios painel: '+e)}return r};
+}catch(e){console.error('v75_desafios: '+e)}})();
+/* =====================================================================
    v65 · RIVAIS COM PERSONALIDADE (item d)
    Antes da largada (na carreira), aparece o rival da vez: rosto (retrato que o
    jogo já desenha), nome, jeito e uma frase de provocação. Os outros rivais
@@ -13813,7 +13879,7 @@ function d74Modo(){var m=typeof OP!=='undefined'&&OP.dano74!==undefined?OP.dano7
   document.body.appendChild(pn);return pn}
  function cor(v){return v<.08?'#3ddc84':v<.35?'#ffd60a':v<.65?'#ff8a00':'#ff3b30'}
  var pnT=0;function painelPasso(dt){pnT-=dt;if(pnT>0)return;pnT=.25;var k=null;try{for(var i=0;i<karts.length;i++)if(karts[i].hu===0)k=karts[i]}catch(e){}
-  var p=painel(),mostra=k&&k.d74&&d74Modo()>0&&typeof state!=='undefined'&&state==='race';p.style.display=mostra?'block':'none';if(!mostra)return;var d=k.d74;
+  var p=painel(),mostra=k&&k.d74&&d74Modo()>0&&typeof state!=='undefined'&&state==='race'&&!k.fin;p.style.display=mostra?'block':'none';if(!mostra)return;var d=k.d74;
   [['f',d.f],['t',d.t],['e',d.e],['d',d.d],['m',d.m]].forEach(function(z){var el=document.getElementById('d74'+z[0]);if(el)el.setAttribute('fill',cor(z[1]))});
   document.getElementById('d74n').textContent=Math.round(total(d)*100)+'%';
   var mr=document.getElementById('d74mr');mr.style.display=eReal()?'flex':'none';if(eReal()){var vida=k.fund74?0:Math.max(0,1-d.m),mb=document.getElementById('d74mb');
