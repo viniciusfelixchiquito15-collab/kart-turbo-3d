@@ -11370,7 +11370,7 @@ function cn69Monta(m,nome,cfg){var c=cn69Carro(nome);if(!c)return m;var M=c.meta
   var o=new THREE.Mesh(cn69RodaGeo('pneu_'+des+'+aro_'+est+'+freio',R,l,aro,cores,cheia),cn69Multi());o.castShadow=true;if(lado>0)o.rotation.y=Math.PI;w.roll.add(o);
   if(M.pinca||T.pinca!==undefined){var p=new THREE.Mesh(cn69RodaGeo('pinca',R,l,aro,cores,cheia),cn69Multi());if(lado>0)p.rotation.set(Math.PI,Math.PI,0);g.add(p)}});
  // piloto sentado no banco do motorista, com as maos no volante do carro
- var b=new THREE.Group(),V=VN9_DADOS.meta.volante.pos,CB=VN9_DADOS.meta.cabeca,vo=M.vol||[-.36,.35,.75],d=m.vn9&&m.vn9.parent?m.vn9.parent.position:{x:0,y:0,z:0},teto=(M.H-.145)*S,vy=vo[2]*S,e=Math.min(.60,Math.max(.40,(teto-vy)/(CB[1]-V[1]+.10)));
+ var b=new THREE.Group(),V=VN9_DADOS.meta.volante.pos,CB=VN9_DADOS.meta.cabeca,vo=M.vol||[-.36,.35,.75],d=m.vn9&&m.vn9.parent?m.vn9.parent.position:{x:0,y:0,z:0},teto=(M.H-.145)*S,vy=vo[2]*S,e=Math.min(.80,Math.max(.40,(teto-vy)/(CB[1]-V[1]+.10)));
  b.scale.setScalar(e);b.position.set(-vo[0]*S-(V[0]+d.x)*e,vy-(V[1]+d.y)*e,vo[1]*S-(V[2]+d.z)*e);if(b.position.y+(CB[1]+d.y)*e>teto)b.position.y=teto-(CB[1]+d.y)*e;
  corpo.add(b);b.add(m.piloto);b.add(m.wp);m.c50banco=b;
  // escapamento e farois no lugar do carro
@@ -11828,13 +11828,13 @@ if(CM70.on){
   m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor;
   m.onBeforeCompile=function(s){var fog=THREE.ShaderChunk.fog_fragment.replace('mix( gl_FragColor.rgb, fogColor, fogFactor )','mix( gl_FragColor.rgb, fogColor*gl_FragColor.a, fogFactor )');
    s.fragmentShader=s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
-    '{float fr70=pow(1.-clamp(abs(dot(normalize(geometryNormal),normalize(vViewPosition))),0.,1.),4.);float a70=clamp(diffuseColor.a+fr70*(1.-diffuseColor.a)*.7,0.,1.);'+
+    '{float fr70=pow(1.-clamp(abs(dot(normalize(geometryNormal),normalize(vViewPosition))),0.,1.),4.);float a70=clamp(diffuseColor.a+fr70*(1.-diffuseColor.a)*.5,0.,1.);'+
     'vec3 sp70=reflectedLight.directSpecular+reflectedLight.indirectSpecular;vec3 di70=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+totalEmissiveRadiance;'+
-    'gl_FragColor=vec4(di70*a70+sp70*1.35,a70);}').replace('#include <fog_fragment>',fog);
+    'gl_FragColor=vec4(di70*a70+sp70*.8,a70);}').replace('#include <fog_fragment>',fog);
    for(var i=0;i<CM70.extras.length;i++)try{CM70.extras[i].call(this,s,'vidro')}catch(e){console.error('v70 extra: '+e)}};
   m.customProgramCacheKey=function(){return 'v70vidro|'+CM70.extras.length};m.userData.v70q='vidro';return m}
  // esc = opacidade da tunagem (.5 original, .82 fume, .95 escuro total)
- cn69VidroMat=function(esc){var k='v'+esc;return CN69.mats[k]||(CN69.mats[k]=v70Vidro(esc>.7?0x05080a:0x0c1316,esc>.7?esc:.38,1.7))};
+ cn69VidroMat=function(esc){var k='v'+esc;return CN69.mats[k]||(CN69.mats[k]=v70Vidro(esc>.7?0x05080a:0x1a2328,esc>.7?esc:.2,.85))};
  cn69LenteMat=function(){return CN69.mats.l||(CN69.mats.l=v70Vidro(0xdfe8f0,.05,1.9))};
  // ---------- sombra de contato com a forma do carro ----------
  function v70Sombra(nome,M,S){if(CM70.somb[nome])return CM70.somb[nome];var L=2*Math.max(M.yF,-M.yR)*S*1.12,W=M.W*2*S*1.3,cv=document.createElement('canvas');cv.width=128;cv.height=192;
