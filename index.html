@@ -14037,6 +14037,51 @@ var PEN74={ligado:true,ativo:false,quedas:0,quebras:0,lado:null,LIM:16};window.P
  // nova largada: cerca inteira de novo
  var sg0=startGame;startGame=function(){aviso(false);conserta();try{karts.forEach(function(k){k.p74=null})}catch(e){}return sg0.apply(this,arguments)};
  }catch(e){PEN74.erro=String(e&&e.stack||e);console.error('v74_penhasco: '+(e&&e.stack||e))}})();
+/* ===== V75_DIRECAO: cada tipo de carro com o seu jeito de dirigir (so para quem joga; os rivais seguem como estavam).
+   Antes todos usavam a mesma direcao (so +-5% de aceleracao/aderencia). Agora:
+   - KART: volante rapido e direto, gruda no chao, quase nao inclina.
+   - CIRCUITO (esportivo, carros 'c'): firme e estavel, mais aderencia, inclina um pouco nas curvas.
+   - TERRA (rally/buggy, carros 't'): a traseira escorrega nas curvas (mais ainda fora do asfalto), balanca mais.
+   - DRIFT (carros 'd'): entra de lado com menos velocidade e menos volante, angulo maior.
+   - ARRANCADA (dragster, carros 'a'): acelera mais, levanta a frente, mas vira menos em alta (sai de frente).
+   - FAZ DE TUDO ('g'): meio-termo.
+   Tambem: o carro abaixa a frente na freada, levanta na aceleracao e inclina nas curvas (conforme o tipo).
+   Opcao "Jeito de dirigir" (OP.dir75): 0 Igual para todos, 1 Cada carro do seu jeito (padrao). DIR75.ligado=false desliga. ===== */
+var DIR75={ligado:true,ok:false,esp:{}};window.DIR75=DIR75;
+(function(){if(!DIR75.ligado)return;try{
+ if(typeof v65Opcao==='function')v65Opcao('dir75','Jeito de dirigir',['Igual para todos','Cada carro do seu jeito'],'Kart vira rápido, rally escorrega a traseira, drift entra de lado fácil, arrancada acelera mas vira menos, esportivo é firme. Só no seu carro.',1);
+ var ES={
+  k:{n:'kart',con:1.12,ade:1.05,ace:1,cauda:0,drift:1,roll:.3,pitch:.4},
+  c:{n:'circuito',con:1,ade:1.08,ace:1,cauda:.05,drift:1,roll:.8,pitch:.8},
+  t:{n:'terra',con:1.04,ade:.97,ace:1,cauda:.22,drift:1.15,roll:1.25,pitch:1},
+  d:{n:'drift',con:1.03,ade:.98,ace:1,cauda:.12,drift:1.35,facil:1,roll:.9,pitch:.8},
+  a:{n:'arrancada',con:1,conAlta:.92,ade:1,ace:1.05,cauda:.03,drift:.9,roll:.6,pitch:1.6},
+  g:{n:'faz de tudo',con:1,ade:1,ace:1,cauda:.08,drift:1.05,roll:.8,pitch:.8}};
+ DIR75.ES=ES;
+ try{if(typeof CN69_TAB!=='undefined')CN69_TAB.forEach(function(t){t.forEach(function(x){DIR75.esp[x[0]]=x[3]})})}catch(e){}
+ function ligado(){return typeof OP==='undefined'||OP.dir75===undefined||(OP.dir75|0)===1}
+ function letra(k){var m=k.m;if(m&&m.c50&&DIR75.esp[m.c50])return DIR75.esp[m.c50];
+  var t=(typeof P!=='undefined'&&P&&P.carro)||'kart';return t==='kart'?'k':t==='rally'||t==='buggy'?'t':t==='dragster'?'a':t==='esportivo'?'c':'g'}
+ function estilo(k){if(!ligado()||k.hu<0||(typeof ARRANCADA!=='undefined'&&ARRANCADA))return null;var l=letra(k);return ES[l]||ES.g}
+ DIR75.estilo=estilo;
+ function terra(k){return !!k.off||(typeof R2!=='undefined'&&!!R2)||(typeof P!=='undefined'&&P&&(P.carro==='rally'||P.carro==='buggy'))}
+ // ---------- fisica: so mexe nos atributos durante o passo do jogador ----------
+ var st0=step;step=function(k,dt,inp){var S=k&&!k.fora&&!k.queda&&!k.voo?estilo(k):null;k.e75=S;if(!S)return st0.apply(this,arguments);
+  var U=k.up||SEMUP,con=S.con*(S.conAlta&&k.v>35?S.conAlta:1);k.u75=k.up;k.up=Object.assign({},U,{con:U.con*con,ade:U.ade*S.ade,ace:U.ace*S.ace});
+  if(S.facil&&inp&&inp.d&&k.dr&&!k.dr.on&&k.v>13&&Math.abs(k.st)>.15&&k.spin<=0){k.dr.on=1;k.dr.dir=k.st>0?1:-1;k.dr.ch=0}
+  try{return st0.apply(this,arguments)}finally{k.up=k.u75;k.u75=undefined}};
+ // ---------- visual: traseira escorregando, inclinacao na curva, frente abaixando/levantando ----------
+ var sy0=sync;sync=function(k,dt){var r=sy0.apply(this,arguments);try{var S=k.e75,m=k.m;if(!S||!m||!m.pv)return r;
+   var vr=Math.abs(k.v)/(typeof BASE!=='undefined'?BASE:60),livreK=!k.voo&&!k.queda&&!(k.spin>0);
+   if(dt>0){var a=(k.v-(k.vp75===undefined?k.v:k.vp75))/dt;k.vp75=k.v;if(!isFinite(a))a=0;k.a75=(k.a75||0)+(Math.max(-90,Math.min(90,a))-(k.a75||0))*Math.min(1,dt*6);
+    var drifting=k.dr&&k.dr.on,alvo=0;
+    if(livreK){if(drifting){if(!(typeof d2Ativo==='function'&&d2Ativo(k)))alvo=(S.drift-1)*k.slide}else alvo=-k.st*S.cauda*Math.max(0,Math.min(1,(k.v-12)/30))*(terra(k)?1.4:1)}
+    k.sl75=(k.sl75||0)+(alvo-(k.sl75||0))*Math.min(1,dt*5)}
+   if(!livreK)return r;
+   m.pv.rotation.y+=k.sl75||0;
+   m.pv.rotation.z+=k.st*vr*.04*S.roll;
+   m.pv.rotation.x+=Math.max(-.05,Math.min(.06,-(k.a75||0)*.0011*S.pitch))}catch(e){}return r};
+ DIR75.ok=true}catch(e){console.error('v75_direcao: '+e)}})();
 /* ===== v65 REPLAY com câmeras de TV + MODO FOTO.
    Grava posição/rotação/estado de todos os carros (20 amostras por segundo, últimos 80 s) em buffers circulares.
    Botão "Replay" na tela de resultado: câmeras fixas de beira de pista que trocam sozinhas, aérea, perto da roda e atrás;
