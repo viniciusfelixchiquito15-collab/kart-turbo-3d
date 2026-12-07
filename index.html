@@ -12509,7 +12509,7 @@ function ef65Compila(sh){var U=this.userData.ef65U;if(!U)return;
   sh.vertexShader='uniform vec4 uD65[4];uniform vec3 uC65;uniform float uR65;varying vec3 vW65,vL65;\n'+v.replace('#include <project_vertex>',[
    'vec4 w65=vec4(transformed,1.);','#ifdef USE_INSTANCING','w65=instanceMatrix*w65;','#endif','w65=modelMatrix*w65;vL65=transformed;',
    'for(int i=0;i<4;i++){if(uD65[i].w>.001){float d65=distance(w65.xyz,uD65[i].xyz);float f65=uD65[i].w*(1.-smoothstep(0.,uR65,d65));',
-   ' vec3 dr65=uC65-w65.xyz;dr65.y=-.35*length(dr65.xz);w65.xyz+=normalize(dr65+vec3(1e-4))*f65*.2;}}',
+   ' vec3 dr65=uC65-w65.xyz;dr65.y=-.35*length(dr65.xz);w65.xyz+=normalize(dr65+vec3(1e-4))*f65*uR65*uR65*(.38+.13*sin(w65.x*8.3+w65.y*5.1)*sin(w65.z*7.7-w65.y*4.3));}}',
    'vW65=w65.xyz;vec4 mvPosition=viewMatrix*w65;gl_Position=projectionMatrix*mvPosition;'].join('\n'))}
  var f=sh.fragmentShader;
  sh.fragmentShader='uniform vec4 uD65[4];uniform vec3 uC65,uSC65;uniform float uR65,uS65,uRi65;varying vec3 vW65,vL65;float e65sj=0.,e65hit=0.;\n'+EF65_RUIDO+
@@ -12524,7 +12524,7 @@ function ef65Compila(sh){var U=this.userData.ef65U;if(!U)return;
    ' e65sj=clamp(uS65*(bx*1.5+.35)-(1.-mancha)*.9,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,uSC65*(.75+.35*mancha),e65sj*.9);}'].join('\n'))
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,1.,max(e65sj,e65hit*.6));')
   .replace('#include <normal_fragment_maps>',['#include <normal_fragment_maps>',
-   '#if __VERSION__ >= 300','{float h=e65amassa(vW65)*-.25;if(abs(dFdx(h))+abs(dFdy(h))>0.){vec3 sX=dFdx(-vViewPosition),sY=dFdy(-vViewPosition),R1=cross(sY,normal),R2=cross(normal,sX);float dt=dot(sX,R1);',
+   '#if __VERSION__ >= 300','{float h=e65amassa(vW65)*-.3;if(abs(dFdx(h))+abs(dFdy(h))>0.){vec3 sX=dFdx(-vViewPosition),sY=dFdy(-vViewPosition),R1=cross(sY,normal),R2=cross(normal,sX);float dt=dot(sX,R1);',
    ' vec3 gr=sign(dt)*(dFdx(h)*R1+dFdy(h)*R2);normal=normalize(abs(dt)*normal-gr*6.);}}','#endif'].join('\n'))}
 function ef65Fora(m){var l=[];[m.piloto,m.head,m.esc,m.brilho,m.farol,m.sombra].forEach(function(o){if(o)l.push(o)});
  (m.wheels||[]).forEach(function(w){if(w.roll)l.push(w.roll)});(m.steer||[]).forEach(function(s){if(s)l.push(s)});(m.fl||[]).forEach(function(s){if(s)l.push(s)});return l}
@@ -12548,7 +12548,7 @@ function ef65Zera(k){var e=k.e65;if(!e)return;e.dent.forEach(function(d){d.s=0})
 // batida: ponto no mundo + forca (mesma escala do jogo: ~6 leve, 15 media, 25+ forte)
 function ef65Dano(k,x,y,z,forca){if(!EF65.ligado||!EF65.dano||!k||!k.m||!(forca>3))return;var e=ef65Kart(k);if(!e)return;
  var p=e.m.pv;p.updateMatrixWorld();_e65a.set(x,y,z);p.worldToLocal(_e65a);
- var add=Math.min(1,forca/26),best=null,fraco=e.dent[0];
+ e.U.uR65.value=e.m.c50?1.12:.75;var add=Math.min(1,forca/26),best=null,fraco=e.dent[0];
  for(var i=0;i<4;i++){var d=e.dent[i];if(d.s>0&&d.p.distanceTo(_e65a)<.85&&(!best||d.p.distanceTo(_e65a)<best.p.distanceTo(_e65a)))best=d;if(d.s<fraco.s)fraco=d}
  if(best){best.s=Math.min(1,best.s+add*.7);best.p.lerp(_e65a,.25)}else if(add>fraco.s*.6){fraco.p.copy(_e65a);fraco.s=Math.max(fraco.s,add)}}
 
@@ -13708,9 +13708,9 @@ function d74Modo(){var m=typeof OP!=='undefined'&&OP.dano74!==undefined?OP.dano7
  function carreira(){return typeof CAR!=='undefined'&&CAR&&typeof SV!=='undefined'&&SV&&!CAR.treino}
  function idCarro(){try{return SV.ativo[P.carro]||null}catch(e){return null}}
  // ---------- iniciar cada corrida ----------
- function iniciaKart(k){k.d74=zero();k.d74c=D74.corrida;k.d74v=null;k.d74fum=0;k.b74=false;
+ function iniciaKart(k){k.d74=zero();k.d74c=D74.corrida;k.d74v=null;k.d74fum=0;k.b74=false;k.d74pc={};k.fund74=false;k.d74fogo=0;
   if(k.hu===0&&eReal()&&carreira()){var id=idCarro(),s=SV.dano74&&id&&SV.dano74[id];if(s){k.d74={f:+s.f||0,t:+s.t||0,e:+s.e||0,d:+s.d||0,m:+s.m||0};D74.ultimo=id}}
-  if(k.m&&k.m.g)vidroCarro(k,0)}
+  if(k.d74.m>=.98&&eReal())k.fund74=true;if(k.m&&k.m.g)vidroCarro(k,0)}
  // ---------- registrar uma batida no kart k: ponto do impacto (mx,mz) e forca (~6 leve, 15 media, 25+ forte) ----------
  function bate(k,mx,mz,forca){if(!k||!k.d74||k.d74c!==D74.corrida||d74Modo()===0)return;if(k.escudo>0)forca*=.3;
   var dx=mx-k.x,dz=mz-k.z,sh=Math.sin(k.h),ch=Math.cos(k.h),fr=dx*sh+dz*ch,la=dx*ch-dz*sh,dist=Math.sqrt(dx*dx+dz*dz)||1,a=Math.max(0,(forca-9)/85);
@@ -13719,28 +13719,58 @@ function d74Modo(){var m=typeof OP!=='undefined'&&OP.dano74!==undefined?OP.dano7
   if(fr>-dist*.2)d.m=Math.min(1,d.m+a*(fr>dist*.45?.55:.2));
   if(k.hu>=0)D74.sujo=true;
   if(forca>16)pecas(k,mx,mz,forca);
+  if(d.f>.45&&!k.d74pc.f){k.d74pc.f=1;parachoque(k,1)}if(d.t>.45&&!k.d74pc.t){k.d74pc.t=1;parachoque(k,-1)}
+  if(eReal()&&d.m>=.98&&!k.fund74){k.fund74=true;if(k.hu>=0)aviso('💥 MOTOR FUNDIU!','O carro perdeu quase toda a força'+(carreira()?' · conserte na Garagem':''))}
   if(forca>14)vidroCarro(k,Math.min(1,total(d)*1.6+.15),new V(mx,(k.y||0)+1.2,mz))}
  // ---------- efeitos do dano no desempenho (so Real) ----------
- function antes(k){var d=k.d74;if(!d||!eReal())return;var f=Math.max(.6,1-.25*d.f-.1*d.m-.05*Math.max(d.e,d.d));k.m74=k.mul;k.mul=(k.mul||1)*f;k.v74=k.v}
+ function antes(k){var d=k.d74;if(!d||!eReal())return;var f=k.fund74?.32:Math.max(.6,1-.25*d.f-.1*d.m-.05*Math.max(d.e,d.d));k.m74=k.mul;k.mul=(k.mul||1)*f;k.v74=k.v}
  function depois(k,dt){var d=k.d74;if(!d||!eReal()){return}if(k.m74!==undefined){k.mul=k.m74;k.m74=undefined}
-  if(k.v74!==undefined&&k.v>k.v74&&k.v74>=0&&!k.nit&&!(k.boost>0))k.v=k.v74+(k.v-k.v74)*(1-.45*d.m);k.v74=undefined;
+  if(k.v74!==undefined&&k.v>k.v74&&k.v74>=0&&!k.nit&&!(k.boost>0))k.v=k.v74+(k.v-k.v74)*(k.fund74?.3:1-.45*d.m);k.v74=undefined;
   var puxa=d.e-d.d;if(Math.abs(puxa)>.02&&!k.voo&&!k.queda&&k.spin<=0){var sf=Math.min(1,Math.abs(k.v)/40);k.h+=puxa*.12*sf*dt*(k.v<0?-1:1)}}
- // ---------- fumaca do motor ----------
- var corF=[0xd8d8d8,0x9a9a9a,0x4a4a4a];
- function fumaca(k,dt){var d=k.d74;if(!d||d74Modo()===0||d.m<.3||k.fora||!k.m||!k.m.g.visible)return;k.d74fum+=dt*(6+d.m*20)*(typeof PDEN!=='undefined'?Math.max(.4,PDEN):1);
-  while(k.d74fum>1){k.d74fum-=1;var sh=Math.sin(k.h),ch=Math.cos(k.h),c=corF[d.m>.75?2:d.m>.5?1:0];
-   try{emit(k.x+sh*1.7+(Math.random()-.5)*.6,Math.max(.6,(k.y||0)-(typeof baseY!=='undefined'?baseY:0)+1.0),k.z+ch*1.7+(Math.random()-.5)*.6,(Math.random()-.5)*1.2+sh*k.v*.82,1.6+Math.random()*1.2,(Math.random()-.5)*1.2+ch*k.v*.82,c,1.3+Math.random()*.7,1.5+d.m*.9,3.5,-.4,false,.9)}catch(e){}}}
+ // ---------- fumaca do motor: bolas de fumaca macias que saem do capo, crescem, sobem, ficam para tras e somem ----------
+ var FUM={tex:null,pool:[],i:0};D74.FUM=FUM;
+ function texFumaca(){var c=document.createElement('canvas');c.width=c.height=128;var g=c.getContext('2d');
+  for(var i=0;i<34;i++){var a=Math.random()*6.28,rr=Math.random()*30,x=64+Math.cos(a)*rr,y=64+Math.sin(a)*rr,r=14+Math.random()*24,gr=g.createRadialGradient(x,y,0,x,y,r);
+   gr.addColorStop(0,'rgba(255,255,255,'+(.16+Math.random()*.14)+')');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  g.globalCompositeOperation='destination-in';var m=g.createRadialGradient(64,64,6,64,64,63);m.addColorStop(0,'rgba(0,0,0,1)');m.addColorStop(.6,'rgba(0,0,0,.8)');m.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=m;g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c)}
+ function bola(){if(!FUM.tex)FUM.tex=texFumaca();var max=MOBI74?45:130,b;
+  if(FUM.pool.length<max){b={s:new THREE.Sprite(new THREE.SpriteMaterial({map:FUM.tex,transparent:true,depthWrite:false,fog:true,opacity:0})),vida:0};b.s.renderOrder=3;FUM.pool.push(b)}else b=FUM.pool[FUM.i++%max];
+  if(b.s.parent!==scene)scene.add(b.s);return b}
+ var corF=[[.82,.82,.82],[.5,.5,.52],[.2,.2,.21],[.08,.08,.08]];
+ function fumaca(k,dt){var d=k.d74;if(!d||d74Modo()===0||(d.m<.3&&!k.fund74)||k.fora||!k.m||!k.m.g.visible)return;
+  var taxa=k.fund74?20:4+d.m*14;k.d74fum+=dt*taxa*(typeof PDEN!=='undefined'?Math.max(.4,PDEN):1)*(MOBI74?.5:1);
+  var sh=Math.sin(k.h),ch=Math.cos(k.h),gy=k.m.g.position.y,frente=k.m.c50?1.55:1.0,ci=k.fund74?3:d.m>.75?2:d.m>.5?1:0;
+  while(k.d74fum>1){k.d74fum-=1;var b=bola(),s=b.s,c=corF[ci],v=.9+Math.random()*.2;
+   s.position.set(k.x+sh*frente+(Math.random()-.5)*.5,gy+(k.m.c50?.95:.7),k.z+ch*frente+(Math.random()-.5)*.5);
+   b.vx=sh*k.v*.85+(Math.random()-.5)*1.2;b.vz=ch*k.v*.85+(Math.random()-.5)*1.2;b.vy=.5+Math.random()*.8;
+   b.tot=b.vida=(k.fund74?3.2:2.2)+Math.random()*1.4;b.s0=.5+Math.random()*.3;b.s1=(k.fund74?4.6:3.2)+d.m*1.4+Math.random();b.op=(k.fund74?.85:.45+d.m*.35);b.rot=(Math.random()-.5)*.8;
+   s.material.color.setRGB(c[0]*v,c[1]*v,c[2]*v);s.material.rotation=Math.random()*6.28;s.visible=true}
+  // motor fundido: labaredas de vez em quando
+  if(k.fund74){k.d74fogo-=dt;if(k.d74fogo<=0){k.d74fogo=.08+Math.random()*.2;
+   try{emit(k.x+sh*frente+(Math.random()-.5)*.4,Math.max(.6,(k.y||0)-(typeof baseY!=='undefined'?baseY:0)+(k.m.c50?.9:.6)),k.z+ch*frente+(Math.random()-.5)*.4,sh*k.v*.85,2+Math.random()*2,ch*k.v*.85,Math.random()<.5?0xff7a1a:0xffc23a,.22+Math.random()*.15,.28+Math.random()*.2,.6,-1,true,.8)}catch(e){}}}}
+ function fumPasso(dt){var vX=0,vZ=0;try{if(typeof VENTO!=='undefined'&&VENTO){vX=VENTO.x||0;vZ=VENTO.z||0}}catch(e){}
+  for(var i=0;i<FUM.pool.length;i++){var b=FUM.pool[i],s=b.s;if(b.vida<=0)continue;b.vida-=dt;if(b.vida<=0){s.visible=false;continue}
+   var u=1-b.vida/b.tot,ar=Math.pow(.18,dt);b.vx*=ar;b.vz*=ar;b.vy=b.vy*Math.pow(.6,dt)+.35*dt;
+   s.position.x+=(b.vx+vX+.4)*dt;s.position.y+=b.vy*dt;s.position.z+=(b.vz+vZ+.25)*dt;
+   var sz=b.s0+(b.s1-b.s0)*Math.sqrt(u);s.scale.set(sz,sz,1);s.material.rotation+=b.rot*dt;
+   s.material.opacity=b.op*Math.min(1,u*5)*(1-u)*(1-u*.4);
+   if(u>.3){var cl=s.material.color;cl.r+=(.62-cl.r)*dt*.25;cl.g+=(.62-cl.g)*dt*.25;cl.b+=(.64-cl.b)*dt*.25}}}
  // ---------- pecas que voam ----------
- var GP=[new THREE.BoxGeometry(.9,.06,.5),new THREE.BoxGeometry(.5,.05,.35),new THREE.BoxGeometry(.7,.12,.18),new THREE.TetrahedronGeometry(.16)],MPL=new THREE.MeshStandardMaterial({color:0x151515,roughness:.7}),
+ var GP=[new THREE.BoxGeometry(.9,.06,.5),new THREE.BoxGeometry(.5,.05,.35),new THREE.BoxGeometry(.7,.12,.18),new THREE.TetrahedronGeometry(.16),new THREE.BoxGeometry(1.75,.3,.24)],MPL=new THREE.MeshStandardMaterial({color:0x151515,roughness:.7}),
   MVI=new THREE.MeshStandardMaterial({color:0xcfe6ff,roughness:.05,metalness:.2,transparent:true,opacity:.7});
  function corPintura(k){if(k.d74cor)return k.d74cor;var best=null,pt=0;try{k.m.g.traverse(function(o){if(!o.isMesh||!o.material||Array.isArray(o.material))return;var m=o.material;if(!m.color||m.transparent)return;
    var h={};m.color.getHSL(h);var p=(m.clearcoat>0?3:0)+(h.s>.25&&h.l>.08&&h.l<.85?2:0)+(m.metalness>.2&&m.roughness<.6?1:0);if(p>pt){pt=p;best=m}})}catch(e){}
   return k.d74cor=new THREE.MeshStandardMaterial({color:best?best.color.clone():new THREE.Color(.5,.5,.55),metalness:.5,roughness:.4})}
- function pecas(k,mx,mz,forca){if(d74Modo()===0)return;var n=Math.min(MOBI74?3:6,2+Math.round((forca-16)/6)),y0=(k.y||0)+.8;
+ function pecas(k,mx,mz,forca){if(d74Modo()===0)return;var n=Math.min(MOBI74?4:9,3+Math.round((forca-16)/5)),y0=(k.m&&k.m.g?k.m.g.position.y:(k.y||0))+.8,esc=k.m&&k.m.c50?1.45:1;
   for(var i=0;i<n;i++){var tipo=i===0?0:i===1?2:Math.random()<.5?3:Math.floor(Math.random()*3),mat=tipo===3?MVI:tipo===2?MPL:corPintura(k);
    var p=D74.pecas.length>=(MOBI74?14:30)?D74.pecas.shift():null;if(p){p.m.geometry=GP[tipo];p.m.material=mat}else{p={m:new THREE.Mesh(GP[tipo],mat)};p.m.castShadow=!MOBI74;scene.add(p.m)}
-   p.m.position.set(mx+(Math.random()-.5),y0,mz+(Math.random()-.5));var ox=mx-k.x,oz=mz-k.z,ol=Math.sqrt(ox*ox+oz*oz)||1,sp=4+forca*.25*Math.random();
+   p.m.scale.setScalar(esc*(.8+Math.random()*.5));p.m.position.set(mx+(Math.random()-.5),y0,mz+(Math.random()-.5));var ox=mx-k.x,oz=mz-k.z,ol=Math.sqrt(ox*ox+oz*oz)||1,sp=1.5+forca*.08*Math.random();
    p.vx=ox/ol*sp+(Math.random()-.5)*5+Math.sin(k.h)*k.v*.35;p.vz=oz/ol*sp+(Math.random()-.5)*5+Math.cos(k.h)*k.v*.35;p.vy=3+Math.random()*5;p.ax=(Math.random()-.5)*14;p.az=(Math.random()-.5)*14;p.chao=y0-.75;p.vida=40;p.m.visible=true;D74.pecas.push(p)}}
+ function parachoque(k,lado){if(d74Modo()===0||!k.m||!k.m.g)return;var sh=Math.sin(k.h),ch=Math.cos(k.h),L=k.m.c50?2.15:1.3,y0=k.m.g.position.y+.55;
+  var p=D74.pecas.length>=(MOBI74?14:30)?D74.pecas.shift():null;if(p){p.m.geometry=GP[4];p.m.material=corPintura(k)}else{p={m:new THREE.Mesh(GP[4],corPintura(k))};p.m.castShadow=!MOBI74;scene.add(p.m)}
+  p.m.scale.setScalar(k.m.c50?1:.7);p.m.position.set(k.x+sh*L*lado,y0,k.z+ch*L*lado);p.m.rotation.set(0,k.h,0);
+  p.vx=sh*k.v*.45+sh*lado*2+(Math.random()-.5)*3;p.vz=ch*k.v*.45+ch*lado*2+(Math.random()-.5)*3;p.vy=2.5+Math.random()*2;p.ax=(Math.random()-.5)*6;p.az=(Math.random()-.5)*8;p.chao=y0-.45;p.vida=60;p.m.visible=true;D74.pecas.push(p)}
  function pecasPasso(dt){for(var i=0;i<D74.pecas.length;i++){var p=D74.pecas[i],m=p.m;if(p.vida<=0)continue;p.vida-=dt;if(p.vida<=0){m.visible=false;continue}
   if(p.vy!==0||Math.abs(p.vx)+Math.abs(p.vz)>.05){p.vy-=22*dt;m.position.x+=p.vx*dt;m.position.y+=p.vy*dt;m.position.z+=p.vz*dt;m.rotation.x+=p.ax*dt;m.rotation.z+=p.az*dt;
    if(m.position.y<=p.chao){m.position.y=p.chao;if(Math.abs(p.vy)>2.5){p.vy=-p.vy*.3;p.vx*=.55;p.vz*=.55;p.ax*=.5;p.az*=.5}else{p.vy=0;p.vx*=Math.pow(.02,dt);p.vz*=Math.pow(.02,dt);p.ax=p.az=0;m.rotation.x=Math.round(m.rotation.x/Math.PI)*Math.PI}}}}}
@@ -13761,16 +13791,21 @@ function d74Modo(){var m=typeof OP!=='undefined'&&OP.dano74!==undefined?OP.dano7
  // vidro acompanha o carro: guarda o ponto da trinca no espaco do carro
  function vidroSegue(k){if(!k.d74U||k.d74U.uA74.value<=0||!k.m||!k.m.g)return;if(!k.d74loc){k.d74loc=k.m.g.worldToLocal(k.d74U.uP74.value.clone())}else{k.d74U.uP74.value.copy(k.d74loc).applyMatrix4(k.m.g.matrixWorld)}}
  var MOBI74=typeof MOB!=='undefined'&&MOB;
+ var av=null,avT=0;function aviso(t1,t2){try{if(!av){av=document.createElement('div');av.style.cssText='position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:40;pointer-events:none;text-align:center;font:900 34px system-ui,Segoe UI,Arial;color:#ff4a2a;text-shadow:0 3px 8px #000,0 0 18px #ff2a0088;transition:opacity .4s';document.body.appendChild(av)}
+  av.innerHTML=t1+'<div style="font:700 16px system-ui;color:#fff;margin-top:4px">'+(t2||'')+'</div>';av.style.opacity=1;av.style.display='block';clearTimeout(avT);avT=setTimeout(function(){av.style.opacity=0},2600)}catch(e){}}
  // ---------- painel de dano do jogador ----------
  var pn=null;function painel(){if(pn)return pn;pn=document.createElement('div');pn.id='d74p';pn.style.cssText='position:fixed;left:14px;bottom:'+(MOBI74?'190px':'18px')+';z-index:30;pointer-events:none;font:700 13px system-ui,Segoe UI,Arial;color:#fff;background:rgba(10,14,26,.6);border-radius:10px;padding:6px 9px;display:none;text-shadow:0 1px 2px #000';
-  pn.innerHTML='<div style="display:flex;align-items:center;gap:8px"><svg width="34" height="52" viewBox="0 0 34 52"><rect id="d74f" x="7" y="1" width="20" height="9" rx="3"/><rect id="d74e" x="1" y="12" width="6" height="28" rx="2"/><rect id="d74d" x="27" y="12" width="6" height="28" rx="2"/><rect id="d74t" x="7" y="42" width="20" height="9" rx="3"/><rect id="d74m" x="10" y="14" width="14" height="12" rx="2"/></svg><div><div>DANO <span id="d74n">0%</span></div><div id="d74x" style="font-size:11px;font-weight:600;opacity:.85"></div></div></div>';
+  pn.innerHTML='<div style="display:flex;align-items:center;gap:8px"><svg width="34" height="52" viewBox="0 0 34 52"><rect id="d74f" x="7" y="1" width="20" height="9" rx="3"/><rect id="d74e" x="1" y="12" width="6" height="28" rx="2"/><rect id="d74d" x="27" y="12" width="6" height="28" rx="2"/><rect id="d74t" x="7" y="42" width="20" height="9" rx="3"/><rect id="d74m" x="10" y="14" width="14" height="12" rx="2"/></svg><div><div>DANO <span id="d74n">0%</span></div><div id="d74x" style="font-size:11px;font-weight:600;opacity:.85"></div><div id="d74mr" style="display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11px"><span>MOTOR</span><div style="width:96px;height:9px;background:rgba(0,0,0,.55);border-radius:5px;overflow:hidden;border:1px solid rgba(255,255,255,.25)"><div id="d74mb" style="height:100%;width:100%;border-radius:4px"></div></div><span id="d74mp">100%</span></div></div></div>';
   document.body.appendChild(pn);return pn}
  function cor(v){return v<.08?'#3ddc84':v<.35?'#ffd60a':v<.65?'#ff8a00':'#ff3b30'}
  var pnT=0;function painelPasso(dt){pnT-=dt;if(pnT>0)return;pnT=.25;var k=null;try{for(var i=0;i<karts.length;i++)if(karts[i].hu===0)k=karts[i]}catch(e){}
-  var p=painel(),mostra=k&&k.d74&&d74Modo()>0&&typeof state!=='undefined'&&state==='race'&&total(k.d74)>.02;p.style.display=mostra?'block':'none';if(!mostra)return;var d=k.d74;
+  var p=painel(),mostra=k&&k.d74&&d74Modo()>0&&typeof state!=='undefined'&&state==='race';p.style.display=mostra?'block':'none';if(!mostra)return;var d=k.d74;
   [['f',d.f],['t',d.t],['e',d.e],['d',d.d],['m',d.m]].forEach(function(z){var el=document.getElementById('d74'+z[0]);if(el)el.setAttribute('fill',cor(z[1]))});
   document.getElementById('d74n').textContent=Math.round(total(d)*100)+'%';
-  var tx=[];if(eReal()){if(d.f>.2)tx.push('frente: menos velocidade');if(Math.abs(d.e-d.d)>.15)tx.push('roda torta: puxa p/ '+(d.e>d.d?'esquerda':'direita'));if(d.m>.3)tx.push('motor fumaçando')}else tx.push('só visual');
+  var mr=document.getElementById('d74mr');mr.style.display=eReal()?'flex':'none';if(eReal()){var vida=k.fund74?0:Math.max(0,1-d.m),mb=document.getElementById('d74mb');
+   mb.style.width=Math.round(vida*100)+'%';mb.style.background=vida>.65?'#3ddc84':vida>.35?'#ffd60a':vida>.15?'#ff8a00':'#ff3b30';
+   var mp=document.getElementById('d74mp');mp.textContent=k.fund74?'FUNDIU':Math.round(vida*100)+'%';mp.style.color=k.fund74||vida<.2?'#ff5a3c':'#fff'}
+  var tx=[];if(eReal()){if(d.f>.2)tx.push('frente: menos velocidade');if(Math.abs(d.e-d.d)>.15)tx.push('roda torta: puxa p/ '+(d.e>d.d?'esquerda':'direita'));if(k.fund74)tx.push('motor fundido');else if(d.m>.3)tx.push('motor fumaçando')}else tx.push('só visual');
   document.getElementById('d74x').textContent=tx.join(' · ')}
  // ---------- carreira: guardar o dano e consertar na Garagem ----------
  var grT=0;function guardaCarreira(dt){grT-=dt;if(grT>0)return;grT=1.5;if(!D74.sujo||!eReal()||!carreira())return;var k=karts.filter(function(x){return x.hu===0})[0];if(!k||!k.d74)return;var id=idCarro();if(!id)return;
@@ -13814,9 +13849,9 @@ function d74Modo(){var m=typeof OP!=='undefined'&&OP.dano74!==undefined?OP.dano7
   var sgn=la>0?1:-1;if(Math.abs(la)<.4)sgn=k.lat>0?1:-1;r.st=Math.max(-1,Math.min(1,(r.st||0)+sgn*(.5+.6*peso)));
   if(fw>0&&fw<8&&fecha>4){r.a=0;r.n=0;if(fecha>12&&fw<5)r.b=1}}}
  var tAnt=0;function quadro(){var t=performance.now()/1000,dt=Math.min(.1,tAnt?t-tAnt:0);tAnt=t;if(typeof karts==='undefined')return;
-  for(var i=0;i<karts.length;i++){var k=karts[i];if(k.d74c===D74.corrida){fumaca(k,dt);vidroSegue(k)}}pecasPasso(dt);painelPasso(dt);guardaCarreira(dt)}
+  for(var i=0;i<karts.length;i++){var k=karts[i];if(k.d74c===D74.corrida){fumaca(k,dt);vidroSegue(k)}}pecasPasso(dt);fumPasso(dt);painelPasso(dt);guardaCarreira(dt)}
  // nova corrida: zera (ou carrega da carreira) e limpa pecas do chao
- if(typeof startGame==='function'){var sg0=startGame;startGame=function(){instala();D74.corrida++;D74.pecas.forEach(function(p){p.vida=0;p.m.visible=false});
+ if(typeof startGame==='function'){var sg0=startGame;startGame=function(){instala();D74.corrida++;D74.pecas.forEach(function(p){p.vida=0;p.m.visible=false});FUM.pool.forEach(function(b){b.vida=0;b.s.visible=false});
    try{karts.forEach(function(k){k.d74loc=null;if(k.d74U)k.d74U.uA74.value=0})}catch(e){}
    try{if(typeof EF65!=='undefined'&&EF65.d74b===undefined)EF65.d74b=EF65.dano;if(typeof EF65!=='undefined')EF65.dano=EF65.d74b&&d74Modo()>0}catch(e){}
    return sg0.apply(this,arguments)}}
