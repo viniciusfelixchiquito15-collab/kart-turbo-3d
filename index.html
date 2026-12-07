@@ -7445,11 +7445,13 @@ Object.keys(PERSONA).forEach(function(id){var R=RIVAIS[id],P=PERSONA[id];if(!R)r
 var _noticiaMostrarP=noticiaMostrar;
 noticiaMostrar=function(t,legenda,a,b){try{if(PERSONA_LIGADA&&b&&b[0]){var id=personaIdPorNome(b[0]),P=id&&PERSONA[id];if(P&&Math.random()<.75)legenda=legenda+'  “'+P.f[3]+'” — '+b[0]}}catch(_){}return _noticiaMostrarP.call(this,t,legenda,a,b)};
 // ===== varios saves de carreira (cada um com o nome do piloto); o save original continua intacto =====
+// PC com os carros novos (v69): progresso em chaves proprias; o antigo fica guardado e continua valendo no celular
+var SLOT_K='kartTurboSlot';if(document.getElementById('c50_rodas')){CK='kartTurboGaragem69';CKB='kartTurboGaragem69Copia';CKIR='kartTurboCarreira69Ir';SLOT_K='kartTurboSlot69'}
 var SLOT0={ck:CK,ckb:CKB,ckir:CKIR},SLOT_N=0;
 function slotChaves(n){return n?{ck:SLOT0.ck+'_s'+n,ckb:SLOT0.ckb+'_s'+n,ckir:SLOT0.ckir+'_s'+n}:SLOT0}
 function aplicarSlot(n){SLOT_N=n;var c=slotChaves(n);CK=c.ck;CKB=c.ckb;CKIR=c.ckir}
 function slotLer(n){var c=slotChaves(n),r=null;[c.ck,c.ckb].some(function(k){try{r=carreiraValida(JSON.parse(localStorage.getItem(k)||'null'))}catch(_){r=null}return !!r});return r}
-try{aplicarSlot(parseInt(localStorage.getItem('kartTurboSlot')||'0',10)||0)}catch(_){}
+try{aplicarSlot(parseInt(localStorage.getItem(SLOT_K)||'0',10)||0)}catch(_){}
 function slotVolta(){if(SV&&SV.camp)telaCarregar('');else telaInicio()}
 function slotEsc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function telaSlots(){var h='<div class="inicio"><small>MODO CARREIRA · SAVES</small><h1>ESCOLHA SEU <b>PILOTO</b></h1><div class="painel salvo"><h3>SAVES GUARDADOS</h3>',achou=0;
@@ -7458,13 +7460,13 @@ function telaSlots(){var h='<div class="inicio"><small>MODO CARREIRA · SAVES</s
  if(!achou)h+='<p class="linha"><span>Nenhum save ainda.</span></p>';
  h+='</div>'+bot('novoslot','','➕ NOVO SAVE (começar outra carreira)','cb grande')+bot('slotvolta','','VOLTAR','cb')+'<p class="nota">Os saves antigos não são apagados. Cada um aparece pelo nome do piloto.</p></div>';
  tela('slots',h,slotVolta,'novoslot:')}
-function trocarSlot(n){try{localStorage.setItem('kartTurboSlot',String(n))}catch(_){}aplicarSlot(n);SV=carreiraLer();ambienteCarreira();if(!SV){telaInicio();return}carroDaPista();telaCarregar('')}
+function trocarSlot(n){try{localStorage.setItem(SLOT_K,String(n))}catch(_){}aplicarSlot(n);SV=carreiraLer();ambienteCarreira();if(!SV){telaInicio();return}carroDaPista();telaCarregar('')}
 ACOES.slots=function(){if(performance.now()<trava)return;telaSlots()};
 ACOES.slotvolta=function(){slotVolta()};
 ACOES.usarslot=function(v){if(performance.now()<trava)return;trocarSlot(parseInt(v,10)||0)};
 ACOES.novoslot=function(){if(performance.now()<trava)return;var n=1;while(n<30&&slotLer(n))n++;if(n>=30)return;aplicarSlot(n);SV=null;ambienteCarreira();telaInicio()};
 
-var _cgSlot=carreiraGravar;carreiraGravar=function(){var r=_cgSlot.apply(this,arguments);try{localStorage.setItem('kartTurboSlot',String(SLOT_N))}catch(_){}return r};
+var _cgSlot=carreiraGravar;carreiraGravar=function(){var r=_cgSlot.apply(this,arguments);try{localStorage.setItem(SLOT_K,String(SLOT_N))}catch(_){}return r};
 // o podio das cenas e so visual: marca os objetos e remove ao comecar qualquer corrida
 function limparPodios(){try{for(var q=extras.children.length-1;q>=0;q--){if(extras.children[q].userData&&extras.children[q].userData.podio)extras.remove(extras.children[q])}}catch(e){}}
 (function(){function marca(){try{extras.children.forEach(function(o){o.userData=o.userData||{};o.userData.podio=1})}catch(e){}}
@@ -7722,7 +7724,7 @@ checaFim=function(k){var antes=state;_checaFimCx(k);if(antes==='race'&&state==='
 // ---------- sorteio do prêmio (vai para a carreira salva) ----------
 function cxAlea(a,b){return a+Math.floor(Math.random()*(b-a+1))}
 function cxPremio(t){var r=Math.random(),din={b:[150,400],p:[400,900],o:[1000,2500]}[t],pc={b:0,p:.12,o:.3}[t],pm={b:.25,p:.35,o:.35}[t];
- if(r<pc){var l=VEICULOS.filter(function(x){return x.preco>0&&!x.secreto&&!x.premio&&SV.tem.indexOf(x.id)<0&&temporadaAberta(SV,x.temp||1)&&(!x.nivel||nivelDe(SV.xp).n>=x.nivel)&&(t==='o'||x.preco<=1800)});
+ if(r<pc){var l=VEICULOS.filter(function(x){return x.preco>0&&!x.c69&&!x.secreto&&!x.premio&&SV.tem.indexOf(x.id)<0&&temporadaAberta(SV,x.temp||1)&&(!x.nivel||nivelDe(SV.xp).n>=x.nivel)&&(t==='o'||x.preco<=1800)});
   if(l.length){var c=l[Math.floor(Math.random()*l.length)];SV.tem.push(c.id);return {ico:'🏎️',txt:'Um carro novo: <b>'+c.n+'</b>! Ele já está na sua garagem.'}}}
  if(r<pc+pm){var tipos=['kart','buggy','rally','esportivo','dragster'].filter(function(x){return SV.ativo[x]&&SV.tem.indexOf(SV.ativo[x])>=0}),tt=tipos[Math.floor(Math.random()*tipos.length)],id=tt&&SV.ativo[tt];
   if(id){var ops=ATR.filter(function(a){var n=nivelUp(id,a[0]);return n<Math.min(PECA_MAX,libDe(ATR_CHAVE[a[0]]))});
@@ -11311,6 +11313,172 @@ function com65Passo(dt){com65Carrega();if(state==='count'){COM65.usou={};COM65.f
  for(var i=0;i<karts.length;i++){var o=karts[i];if(o===k||o.fora)continue;var d=(k.prog-o.prog)*seg;perto=Math.min(perto,Math.abs(d));if(d>0)atras=Math.min(atras,d);else atras=Math.min(atras,0)}
  if(COM65.nit>.8&&k.lap>=2)com65Pede([15],'',0);else if(k.rank===1&&atras>70&&atras<1e8)com65Pede([13],'',0);else if(perto<9&&k.rank<=2)com65Pede([14],'',0)}
 var _com65Upd=update;update=function(dt){_com65Upd(dt);try{com65Passo(dt)}catch(e){if(!COM65.erro){COM65.erro=1;console.error('comentarista '+e)}}};
+/* ===== v69 CARROS NOVOS (so no PC): 51 carros fechados feitos em Blender/carros50 (leve.py -> juntar_c50.py).
+   Os dados entram em <script type="text/plain" id="c50_..."> so na montagem do PC; sem eles CN69.on fica falso e nada muda (celular).
+   Tudo que nao e lataria nem vidro vira UMA malha (cor, brilho, metal e luz guardados em cada ponto): poucos desenhos por carro. ===== */
+var CN69={on:!!(typeof document!=='undefined'&&document.getElementById('c50_rodas'))&&VN9.ligado,S:1.42,c:{},rodas:null,gw:{},lista:[],mats:{}};window.CN69=CN69;
+function cn69Txt(n){var e=document.getElementById('c50_'+n);return e?JSON.parse(e.textContent):null}
+function cn69Id(v){return typeof v==='string'&&v.indexOf('c50_')===0?v.slice(4):null}
+// material unico: cor por ponto + (aspereza, metal, luz)
+function cn69Multi(){if(CN69.mm)return CN69.mm;var m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.5,envMapIntensity:1.15});
+ m.onBeforeCompile=function(s){s.vertexShader='attribute vec3 rme;varying vec3 vRme;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRme=rme;');
+  s.fragmentShader='varying vec3 vRme;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=vRme.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vRme.y;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*vRme.z;')};
+ m.customProgramCacheKey=function(){return 'c50m'};return CN69.mm=m}
+function cn69Dec(d,fx){var qv=new Int16Array(vncBytes(d.v)),qn=new Int8Array(vncBytes(d.n)),ix=d.g?new Uint32Array(vncBytes(d.i)):new Uint16Array(vncBytes(d.i)),p=new Float32Array(qv.length),n=new Float32Array(qn.length),i;
+ for(i=0;i<qv.length;i++){p[i]=qv[i]/4000;n[i]=qn[i]/127}if(fx)fx(p);return {d:d,p:p,n:n,i:ix}}
+// junta pedacos numa malha so; cor(d) devolve [cor,aspereza,metal,luz]
+function cn69Junta(L,cor,esc){var nv=0,ni=0,q;L.forEach(function(g){nv+=g.p.length/3;ni+=g.i.length});if(!nv)return null;var P=new Float32Array(nv*3),Nn=new Float32Array(nv*3),C=cor?new Float32Array(nv*3):null,M=cor?new Float32Array(nv*3):null,I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),a=0,b=0;
+ L.forEach(function(g){var k=g.p.length/3,i;for(i=0;i<g.p.length;i++)P[a*3+i]=g.p[i]*esc;Nn.set(g.n,a*3);for(i=0;i<g.i.length;i++)I[b+i]=g.i[i]+a;
+  if(cor){var c=cor(g.d),l=lin(c[0]);for(i=0;i<k;i++){var o=(a+i)*3;C[o]=l.r;C[o+1]=l.g;C[o+2]=l.b;M[o]=c[1];M[o+1]=c[2];M[o+2]=c[3]}}a+=k;b+=g.i.length});
+ var G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(Nn,3));if(cor){G.setAttribute('color',new THREE.BufferAttribute(C,3));G.setAttribute('rme',new THREE.BufferAttribute(M,3))}G.setIndex(new THREE.BufferAttribute(I,1));return G}
+function cn69Cor(d){return d.f?[d.e,d.r,0,Math.min(2.6,d.f*.5)]:[d.c,Math.max(.06,d.r),d.m,0]}
+function cn69Carro(n){var c=CN69.c[n];if(c)return c;var J=cn69Txt(n);if(!J)return null;c=CN69.c[n]={meta:J.meta,g:{}};var pt={};
+ J.g.forEach(function(d){var t=d.k==='Pintura'?'pint':d.k==='Vidro'?'vidro':d.k==='Lente'?'lente':'resto';(pt[d.o+'_'+t]=pt[d.o+'_'+t]||[]).push(cn69Dec(d))});
+ for(var k in pt)c.g[k]=cn69Junta(pt[k],/resto$/.test(k)?cn69Cor:null,CN69.S);return c}
+// roda: a mesma peca serve para todas as medidas (aro e pneu esticam separados)
+function cn69RodaGeo(parte,R,l,aro,cores,cheia){var k=[parte,cheia?1:0,R.toFixed(3),l.toFixed(3),aro.toFixed(3),JSON.stringify(cores)].join('|');if(CN69.gw[k])return CN69.gw[k];
+ var nr=cheia&&document.getElementById('c50_rodasx')?'rodasx':'rodas',W=CN69[nr]||(CN69[nr]=cn69Txt(nr)),nomes=parte.split('+'),L=[];
+ nomes.forEach(function(nm){(W.p[nm]||[]).forEach(function(d){L.push(cn69Dec(d,function(p){for(var i=0;i<p.length;i+=3){var y=p[i+1],z=p[i+2],r=Math.sqrt(y*y+z*z)||1e-6,q=r<=W.aro?r*aro/W.aro:aro+(r-W.aro)*(R-aro)/(W.R-W.aro);p[i]*=l/W.l;p[i+1]=y/r*q;p[i+2]=z/r*q}}))})});
+ return CN69.gw[k]=cn69Junta(L,function(d){var b=cn69Cor(d),x=cores[d.k];return x===undefined?b:Array.isArray(x)?x:[x,b[1],b[2],b[3]]},CN69.S)}
+function cn69VidroMat(esc){var k='v'+esc;return CN69.mats[k]||(CN69.mats[k]=new THREE.MeshPhysicalMaterial({color:lin(0x10161a),roughness:.03,metalness:0,transparent:true,opacity:esc,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.5,side:THREE.DoubleSide,depthWrite:false}))}
+function cn69LenteMat(){return CN69.mats.l||(CN69.mats.l=new THREE.MeshPhysicalMaterial({color:lin(0xdfe8f0),roughness:.03,metalness:0,transparent:true,opacity:.2,clearcoat:1,envMapIntensity:1.6,depthWrite:false}))}
+// tunagem do carro: cfg.t50 (texto JSON) -> opcoes; v69_tuning.js completa. Aqui so os valores de fabrica
+function cn69Tun(cfg){var t={};try{if(cfg.t50)t=typeof cfg.t50==='string'?JSON.parse(cfg.t50):cfg.t50}catch(e){}return t}
+function cn69Monta(m,nome,cfg){var c=cn69Carro(nome);if(!c)return m;var M=c.meta,S=CN69.S,T=cn69Tun(cfg),pv=m.pv,grp=m.wheels.map(function(w){return w.roll.parent}),t=vnTema(cfg),alt=(T.alt||0)*S;
+ vnLimpa(pv,grp.concat([m.piloto,m.wp],m.fl));
+ var corpo=new THREE.Group();corpo.position.y=alt;pv.add(corpo);m.c50=nome;m.c50corpo=corpo;m.corpoId=null;
+ function malha(g,mat,som){if(!g)return null;var o=new THREE.Mesh(g,mat);o.castShadow=som!==false;o.receiveShadow=false;corpo.add(o);return o}
+ var tinta=vn9Pintura(t.col,t.acc,0);
+ malha(c.g.c_pint,tinta);malha(c.g.c_resto,cn69Multi());
+ if(!T.asa){malha(c.g.asa_pint,tinta);malha(c.g.asa_resto,cn69Multi())}
+ if(!T.frente){malha(c.g.aero_pint,tinta);malha(c.g.aero_resto,cn69Multi())}
+ var v=malha(c.g.c_vidro,cn69VidroMat(T.vidro||.5),false);if(v)v.renderOrder=2;malha(c.g.c_lente,cn69LenteMat(),false);
+ // rodas
+ var cheia=vn8Jogador(cfg)||!!cfg.cheia,est=T.roda||M.est,des=T.pneu||M.des,cr=T.rodac!==undefined?T.rodac:M.rodac,let_=T.letra!==undefined?T.letra:M.letra==='letraam'?0xf7c62e:0xf0efe6,cores={Roda:[cr,T.rodar!==undefined?T.rodar:M.rodacr,T.rodam!==undefined?T.rodam:M.rodacm,0],LetraPneu:let_,LetraPneuAm:let_,Pinca:T.pinca!==undefined?T.pinca:M.pincac};
+ if(T.rodac!==undefined)cores.Usinado=[cr,.2,.9,0];
+ m.wheels.forEach(function(w,q){var r=M.rodas[q],g=grp[q],R=r[2],l=r[3]*(T.larg||1),aro=Math.min(R*.82,r[4]*(T.aro||1)),lado=r[0]>0?-1:1;
+  vnLimpa(g,[w.roll]);vnLimpa(w.roll,[]);g.scale.set(1,1,1);g.position.set(lado*(Math.abs(r[0])+(T.fora||0)+(l-r[3])*.5)*S,R*S,r[1]*S);g.rotation.order='YXZ';g.rotation.z=lado*(T.camb||0);w.R=R*S;w.roll.position.set(0,0,0);
+  // a peca foi feita para o lado direito (x do jogo negativo); do outro lado gira meia volta
+  var o=new THREE.Mesh(cn69RodaGeo('pneu_'+des+'+aro_'+est+'+freio',R,l,aro,cores,cheia),cn69Multi());o.castShadow=true;if(lado>0)o.rotation.y=Math.PI;w.roll.add(o);
+  if(M.pinca||T.pinca!==undefined){var p=new THREE.Mesh(cn69RodaGeo('pinca',R,l,aro,cores,cheia),cn69Multi());if(lado>0)p.rotation.set(Math.PI,Math.PI,0);g.add(p)}});
+ // piloto sentado no banco do motorista, com as maos no volante do carro
+ var b=new THREE.Group(),V=VN9_DADOS.meta.volante.pos,CB=VN9_DADOS.meta.cabeca,vo=M.vol||[-.36,.35,.75],d=m.vn9&&m.vn9.parent?m.vn9.parent.position:{x:0,y:0,z:0},teto=(M.H-.145)*S,vy=vo[2]*S,e=Math.min(.60,Math.max(.40,(teto-vy)/(CB[1]-V[1]+.10)));
+ b.scale.setScalar(e);b.position.set(-vo[0]*S-(V[0]+d.x)*e,vy-(V[1]+d.y)*e,vo[1]*S-(V[2]+d.z)*e);if(b.position.y+(CB[1]+d.y)*e>teto)b.position.y=teto-(CB[1]+d.y)*e;
+ corpo.add(b);b.add(m.piloto);b.add(m.wp);m.c50banco=b;
+ // escapamento e farois no lugar do carro
+ m.fl.forEach(function(f,i){f.position.set((i<2?-1:1)*.42*S,.30*S+alt,M.yR*S-.05)});m.sombra.scale.set(M.W*2*S/2.9,1,(M.yF-M.yR)*S/5.2);
+ if(typeof cn69Pecas==='function')try{cn69Pecas(m,corpo,c,T,tinta,cfg)}catch(err){console.error('c50 pecas: '+(err&&err.stack||err))}
+ return m}
+if(CN69.on){CN69.info=cn69Txt('lista');
+ buildKart=(function(ant){return function(cfg,tipo){var n=cfg&&cn69Id(cfg.vid);if(!n||!document.getElementById('c50_'+n))return ant.apply(this,arguments);
+  var c={},k;for(k in cfg)c[k]=cfg[k];c.vid='vulto';c.kit=0;c.of=null;delete c.neon;var m=ant(c,'esportivo');try{cn69Monta(m,n,cfg)}catch(e){console.error('c50: '+(e&&e.stack||e))}return m}})(buildKart);
+ trocarModelo=(function(ant){return function(i,cfg,tipo){var r=ant.apply(this,arguments),m=karts[i].m;if(m.farol){var M=m.c50&&CN69.c[m.c50].meta,S=CN69.S;m.farol.position.set(0,M?-.15:0,0);
+   m.farol.children.forEach(function(o){if(o.userData.z0===undefined){o.userData.z0=o.position.z;o.userData.x0=o.position.x}var z=o.userData.z0;o.position.z=M?(z>0?z-2.6+M.yF*S-.1:M.yR*S-.06):z;o.position.x=M?o.userData.x0*(o.userData.z0>0?2.5:1.9):o.userData.x0})}return r}})(trocarModelo);
+}
+/* ===== v69 CARREIRA DOS CARROS NOVOS (so PC, CN69.on): 51 carros com preco e velocidade proprios, um carro corre tudo, especialista leva
+   vantagem, cada vitoria libera um carro, ferro-velho com reforma. O progresso fica em chaves proprias (kartTurboGaragem69, ver slots.js):
+   a carreira antiga continua guardada e o celular segue com ela. ===== */
+// [modelo, preco, km/h, especialidade, descricao]  c circuito · t terra · d drift · a arrancada · g faz de tudo
+var CN69_TAB=[
+ [['besourinho',1500,110,'g','Pequeno, redondo e valente. Todo mundo começa por aqui.'],['planalto',1700,110,'g','Simples e firme. Aguenta o tranco.'],['cometa',1900,112,'d','Leve e com tração atrás: adora andar de lado.'],['caixinha',2200,114,'c','Pequenininho e esperto nas curvas.'],['viajante',2500,114,'g','Equilibrado. Bom em tudo, sem susto.'],
+  ['miudinho',2700,115,'c','Gruda no chão como um kart.'],['jarrinha',2900,112,'g','A perua mais simpática da pista.'],['praiana',3200,116,'t','Caçamba, prancha e terra batida.'],['escolta',3600,118,'c','Esportivo dos anos 80, firme de curva.'],['palacio',4000,119,'g','Grande, macio e bom de estrada.']],
+ [['golaco',5000,122,'c','O quadrado mais querido, com motor bravo.'],['trilheira',5400,123,'t','Picape 4x4: lama não assusta.'],['torneio',5800,125,'c','O hatch que virou referência de curva.'],['jipao',6200,122,'t','Sobe, desce e atravessa qualquer coisa.'],['tofu',6600,127,'d','O rei da descida da serra.'],
+  ['imperador',7000,129,'a','Seis cilindros e muita força na largada.'],['deltempo',7500,130,'g','Portas de asa e cara de futuro.'],['rebelde',8000,132,'a','V8 nervoso, sempre com vontade de sair na frente.'],['martelo',8500,134,'t','Nasceu para ganhar na terra.'],['nevasca',9000,135,'t','Tração nas quatro: chuva e neve não param ele.']],
+ [['bavaro30',10000,136,'c','Quadrado, leve e muito preciso.'],['civico',10600,138,'c','Gira alto e faz curva como poucos.'],['camarada',11200,140,'a','Músculo puro dos anos 60.'],['estrela',11900,141,'t','Azul, barulhento e campeão na terra.'],['agente',12500,141,'g','Elegante, com segredos no painel.'],
+  ['lamina',13200,143,'t','Afiado na terra e no asfalto molhado.'],['potro67',13900,145,'a','O clássico que ronca grosso.'],['rotor7',14600,146,'d','Motor que gira sem parar, feito para o drift.'],['samurai',15300,148,'a','Seis em linha com turbo gigante.'],['brutus',16000,150,'a','O preto do motor para fora. Levanta a frente na largada.']],
+ [['barao190',18000,151,'c','Sedã de corrida com asa enorme.'],['zeta',19000,152,'d','Traseira solta e motor forte.'],['arraia63',20000,154,'a','Vidro dividido e muita potência.'],['tanque',20500,150,'t','Pesado, largo e sem medo de nada.'],['torneior',21500,155,'c','Pequeno por fora, gigante na curva.'],
+  ['desafio',22500,157,'a','Largo, pesado e assustador na reta.'],['tempestade',23500,159,'d','A lenda japonesa do drift.'],['potrogt',24500,160,'a','O cavalo novo, mais forte e mais firme.'],['bavaro4',26000,162,'c','Precisão e força na mesma medida.'],['carrossel',28000,164,'c','Motor atrás e tração de sobra.']],
+ [['vibora',30000,167,'a','Dez cilindros e nenhuma paciência.'],['baraogt',32000,169,'c','Capô comprido e ronco de trovão.'],['prata8',34500,171,'c','Supercarro fácil de guiar.'],['carrosselgt',37000,174,'c','Feito na pista, para a pista.'],['tempestade35',40000,177,'g','Anda forte em qualquer lugar.'],
+  ['legrand',42000,179,'c','Baixinho e vencedor de 24 horas.'],['rosso',43500,180,'c','Vermelho, rápido e cantando alto.'],['toro',45000,182,'g','O touro de doze cilindros.']],
+ [['cavallo40',55000,186,'c','O último dos puros: leve e selvagem.'],['papaia',66000,192,'c','Feito de carbono, parece que voa.'],['imperatriz',80000,200,'a','O mais rápido de todos. O topo da lista.']]];
+var CN69_TEMP=['Temporada 1','Temporada 2','Temporada 3','Temporada 4','Temporada 5','Lendários'],CN69_ESP={c:['🏁','Circuito'],t:['⛰️','Terra e chuva'],d:['🌀','Drift'],a:['🚀','Arrancada'],g:['⭐','Faz de tudo']};
+var CN69_USADOS={besourinho:[800,1],planalto:[1000,1.05],cometa:[1100,1.1],caixinha:[1300,1.2],viajante:[1600,1.35]},CN69_CHEFE=[0,'imperador','samurai','tempestade','baraogt','imperatriz'],CN69_RIVAL={tonhao:'imperador',relampago:'samurai',sombra:'tempestade',barao:'baraogt',imperador:'imperatriz'};
+var CN69_REF=[['lat','🔨 Lataria','tira a ferrugem e os amassados',500],['pin','🎨 Pintura','tinta nova e brilhante, na cor que você quiser',300],['mot','⚙️ Motor','volta a render tudo',600],['pne','🛞 Pneus','borracha nova: segura mais',250],['fre','🛑 Freios','para na hora certa',200],['rod','✨ Rodas','aros limpos e polidos',250]];
+function cn69Usado(id){return (SV&&SV.ref69&&SV.ref69[id])||null}
+function cn69Falta(id){var u=cn69Usado(id);return u?CN69_REF.filter(function(r){return !u[r[0]]}):[]}
+function cn69PrecoRef(id,r){var n=cn69Id(id),m=(CN69_USADOS[n]||[0,1])[1];return Math.round(r[3]*m/10)*10}
+function cn69Cat(ev,p){if(ev&&ev.tipo==='arrancada')return 'a';if(ev&&ev.tipo==='drift')return 'd';p=p||P;return p.carro==='rally'||p.carro==='buggy'||(ev&&ev.clima)?'t':'c'}
+// 2 otimo · 1 bom · 0 fraco
+function cn69Nota(v,cat){var e=v&&v.esp||'g';return e===cat?2:e==='g'?1:({c:'t',t:'c',d:'a',a:'d'})[e]===cat?0:1}
+function cn69NotaHtml(v,ev,p){var c=cn69Cat(ev,p),n=cn69Nota(v,c),T=[['#ff8a5c','⚠️ FRACO NESTA PROVA','Dá para correr, mas um carro de <b>'+CN69_ESP[c][1]+'</b> leva vantagem.'],['#ffd23f','👍 BOM NESTA PROVA','Corre bem aqui. Um carro de <b>'+CN69_ESP[c][1]+'</b> seria ainda melhor.'],['#4be08a','🏆 ÓTIMO NESTA PROVA','É a especialidade dele: segura mais e acelera mais.']][n];
+ return '<div class="painel nota69" style="border-color:'+T[0]+'"><h3 style="color:'+T[0]+'">'+T[1]+'</h3><p>'+v.n+' · '+CN69_ESP[v.esp][0]+' '+CN69_ESP[v.esp][1]+'</p><p>'+T[2]+'</p></div>'}
+var CN69_LISTA=[];
+if(CN69.on)(function(){
+ VEICULOS.forEach(function(v){v.preco0=v.preco;v.preco=0;v.antigo=1});
+ CN69_TAB.forEach(function(L,t){L.forEach(function(x){var M=CN69.info[x[0]];if(!M)return;var b=[.95,.99,1.02,1.05,1.08,1.11][t],e=x[3],a={vel:.93+(x[2]-110)*.0032,ace:b,ade:b+.01,fre:b,con:b+.01};
+   if(e==='c'){a.ade+=.03;a.con+=.03;a.fre+=.03;a.ace-=.01}else if(e==='t'){a.ade+=.03;a.con+=.01}else if(e==='d'){a.con+=.05;a.ade-=.02;a.ace+=.01}else if(e==='a'){a.ace+=.07;a.ade-=.03;a.con-=.02}else{a.ace+=.01;a.ade+=.01}
+   var v={id:'c50_'+x[0],tipo:'kart',temp:1,tier:t,c69:1,esp:e,kmh:x[2],n:M.nome||({brutus:'Brutus 70',imperador:'Imperador 6',besourinho:'Besourinho 68',tempestade:'Tempestade GT',toro:'Toro V12'})[x[0]]||x[0],d:x[4],preco:x[1],kit:0,lib:CN69_LISTA.length,a:a};
+   CN69_LISTA.push(v);VEICULOS.push(v);HABDE[v.id]={c:'garra',t:'salto',d:'drift',a:'arranque',g:'virada'}[e]})});
+ [['tipoDrag',function(){return 'kart'}],['entregaEquipe',function(){return []}],['carroChefe',function(){return 'c50_'+CN69_CHEFE[Math.min(5,campTemp())]}],['lojaTipos',function(){return []}],
+  ['veiculoDe',function(){return acha(VEICULOS,SV.ativo.kart)||CN69_LISTA[0]}],['lojaLista',function(){return CN69_LISTA}]].forEach(function(x){CN69['ant_'+x[0]]=1;eval(x[0]+'=x[1]')});
+ kmhDe=(function(ant){return function(v){if(!v||!v.c69)return ant.apply(this,arguments);var u=cn69Usado(v.id);return v.kmh+Math.round(KMH_TAB[Math.min(PECA_MAX,nivelUp(v.id,'vel'))]*.7)-(u&&!u.mot?5:0)+(typeof tun69Efeito==='function'?tun69Efeito(v.id).kmh:0)}})(kmhDe);
+ atributos=(function(ant){return function(id){var o=ant.apply(this,arguments),v=acha(VEICULOS,id);if(!v||!v.c69||!SV)return o;var u=cn69Usado(id);if(u){if(!u.pne)o.ade-=.04;if(!u.fre)o.fre-=.08;if(!u.mot)o.ace-=.05;if(!u.rod)o.con-=.02}
+  if(typeof tun69Efeito==='function'){var e=tun69Efeito(id);['ace','ade','con','fre'].forEach(function(k){o[k]+=e[k]||0})}return o}})(atributos);
+ precoVenda=(function(ant){return function(id){var v=acha(VEICULOS,id),u=cn69Usado(id);if(!u||!v)return ant.apply(this,arguments);var n=cn69Id(id),p=(CN69_USADOS[n]||[800])[0]*.6;CN69_REF.forEach(function(r){if(u[r[0]])p+=cn69PrecoRef(id,r)*.55});return Math.round((p+gastoEm(id)*.5)/10)*10}})(precoVenda);
+ venderVeiculo=(function(ant){return function(id){var r=ant.apply(this,arguments);if(r){if(SV.ref69)delete SV.ref69[id];if(SV.pint65)delete SV.pint65[id];if(SV.pago69)delete SV.pago69[id];if(SV.tun69)delete SV.tun69[id];carreiraGravar()}return r}})(venderVeiculo);
+ // ---------- progresso ----------
+ carreiraNova=(function(ant){return function(){var s=ant.apply(this,arguments);s.v69=1;s.dinheiro=3000;s.tem=[];s.ativo={kart:'c50_besourinho'};s.lib69=1;s.ref69={};s.tun69={};s.ganhou69={};s.fenixDado=1;return s}})(carreiraNova);
+ carreiraValida=(function(ant){return function(s){if(!s||!s.v69)return null;var r=ant.apply(this,arguments);if(!r)return r;r.tem=r.tem.filter(function(id){var v=acha(VEICULOS,id);return v&&v.c69});r.ativo={kart:r.ativo.kart};
+  if(r.tem.length&&r.tem.indexOf(r.ativo.kart)<0)r.ativo.kart=r.tem[0];if(!r.tem.length)r.ativo.kart='c50_besourinho';['ref69','tun69','ganhou69'].forEach(function(k){if(!r[k]||typeof r[k]!=='object')r[k]={}});r.lib69=Math.max(1,Math.min(CN69_LISTA.length,r.lib69|0));r.fenixDado=1;return r}})(carreiraValida);
+ comprarVeiculo=(function(ant){return function(id){var v=acha(VEICULOS,id);if(v&&v.c69&&v.lib>=SV.lib69)return false;return ant.apply(this,arguments)}})(comprarVeiculo);
+ cfgDe=(function(ant){return function(id,troca){var o=ant.apply(this,arguments),n=cn69Id(id);if(!n||!CN69.info[n])return o;var M=CN69.info[n];o.vid=id;o.of=null;o.neon=0;if(!(troca&&troca.p)){o.col=M.cor;o.hel=hexCor(M.cor)}var u=cn69Usado(id);if(u&&cn69Falta(id).length){var w=Object.assign({},u,(troca&&troca.ref69)||{});o.uso=JSON.stringify(w)}return o}})(cfgDe);
+ // vitoria libera o proximo carro; corrida perdida pode ser refeita para tentar de novo
+ function venceu(id,R){if(!SV||!SV.v69||SV.ganhou69[id])return;SV.ganhou69[id]=1;if(SV.lib69<CN69_LISTA.length){var v=CN69_LISTA[SV.lib69];SV.lib69++;R.liberou=R.liberou||[];R.liberou.push('🔓 Novo carro na loja: '+v.n.toUpperCase()+' ('+milhar(v.preco)+' moedas)')}carreiraGravar()}
+ carRegistrar=(function(ant){return function(){var tinha=!CAR||!!CAR.res,r=ant.apply(this,arguments);if(tinha||!CAR||!CAR.res||CAR.treino)return r;var ev=CAR.ev,R=CAR.res;
+  if(SV.tem.indexOf('lenda')>=0){SV.tem.splice(SV.tem.indexOf('lenda'),1);SV.ativo.kart=carroChefe()}
+  if(ev.rev){var ok=R.pos===1;if(ev.livre&&!R.pos){rank();ok=!!karts[0].fin&&karts[0].fo===1}try{if(!ok&&posicoes()[0]===1)ok=true}catch(e){}R.rev=ok?1:0;if(ok){venceu(ev.rev,R);var m=Math.round(PREMIOS[0]*.4/10)*10;R.revM=m;ganhar(m);carreiraGravar()}return r}
+  if(!ev.livre&&!ev.mano&&(ev.bonus?R.venceu:R.pos===1))venceu(ev.id,R);return r}})(carRegistrar);
+ eventoExtra=(function(ant){return function(id){if(id&&String(id).indexOf('rev_')===0){var o=acha(EVENTOS,id.slice(4));if(!o)return null;NEC[id]=NEC[o.id];if(TEMPOS[o.id])TEMPOS[id]=TEMPOS[o.id];return Object.assign({},o,{id:id,rev:o.id,n:'Nova chance: '+o.n,livre:1,bonus:0,final:0,cena:null,d:'Vença para liberar o carro desta corrida. Não vale pontos.'})}return ant.apply(this,arguments)}})(eventoExtra);
+ telaTreinoFim=(function(ant){return function(R){var e=evento(R.ev);if(!e||!e.rev)return ant.apply(this,arguments);tela('treinofim','<div class="inicio"><small>NOVA CHANCE</small><h1>'+(R.rev?'VOCÊ <b>VENCEU!</b>':'AINDA <b>NÃO FOI</b>')+'</h1><p>'+(R.rev?(R.liberou&&R.liberou[0]||'Corrida vencida!')+'<br>+'+milhar(R.revM)+' moedas':'Chegue em primeiro para liberar o carro. Você pode tentar quantas vezes quiser.')+'</p>'+(R.rev?'':bot('correr',R.ev,'TENTAR DE NOVO','cb grande'))+bot('continuar','','VOLTAR AO CALENDÁRIO','cb'+(R.rev?' grande':''))+'</div>',function(){ACOES.continuar()},'continuar:')}})(telaTreinoFim);
+ telaProva=(function(ant){return function(id){var r=ant.apply(this,arguments),e=evento(id);try{var a=$('ov').querySelector('.acoes'),cs=$('ov').querySelectorAll('.col'),v=veiculoDe();if(!e||!cs.length)return r;
+   var d=document.createElement('div');d.innerHTML=cn69NotaHtml(v,e,PISTAS[e.pista]);cs[cs.length-1].insertBefore(d.firstChild,cs[cs.length-1].firstChild);
+   if(SV.camp.res[id]&&!SV.ganhou69[id]&&a){var t=document.createElement('div');t.innerHTML=bot('correr','rev_'+id,'🔁 TENTAR DE NOVO (libera um carro)','cb grande');var b=t.firstChild;b.onclick=function(){ACOES.correr('rev_'+id,b)};a.insertBefore(b,a.firstChild)}}catch(err){console.error('prova69: '+err)}return r}})(telaProva);
+ // especialista e carro judiado na corrida
+ refRival=(function(ant){return function(){var r=ant.apply(this,arguments),k=karts[0];if(SV&&SV.v69&&k.cap&&cn69Falta(SV.ativo.kart).length&&campTemp()===1)r=Math.min(r,k.cap.n*.985);return r}})(refRival);
+ carLargar=(function(ant){return function(id){if(SV&&SV.v69&&!SV.tem.length){telaFerro69();return}var r=ant.apply(this,arguments);if(!CAR||CAR.id!==id||!SV)return r;var k=karts[0],v=veiculoDe();if(!v.c69||!k.up)return r;var n=cn69Nota(v,cn69Cat(CAR.ev)),f=n===2?1.05:n===0?.96:1;
+   k.up=Object.assign({},k.up,{ace:k.up.ace*f,ade:k.up.ade*f,con:k.up.con*(n===2?1.03:n===0?.98:1)});if(k.cap&&n!==1){var m=n===2?1.015:.985;k.cap={n:k.cap.n*m,t:k.cap.t*m,ni:k.cap.ni*m};if(ARRANCADA)k.esc=k.cap.n/MARCHAS[4]}CAR.nota69=n;return r}})(carLargar);
+ // rivais (e o modo Jogar) tambem usam os carros novos
+ buildKart=(function(ant){return function(cfg,tipo){if(cfg&&!cn69Id(cfg.vid)&&!CN69.velho&&cfg.n!=='Oficina'){var id=null,pool,i,k;try{
+    for(k in CN69_RIVAL)if(RIVAIS[k]&&RIVAIS[k].cfg.n===cfg.n)id=CN69_RIVAL[k];
+    if(!id&&vn8Jogador(cfg)){var s=SV||carreiraLer();id=s&&s.ativo&&cn69Id(s.ativo.kart)&&s.tem.length?cn69Id(s.ativo.kart):'tempestade'}
+    if(!id){i=CAR&&CAR.ev?Math.max(0,Math.min(5,(CAR.ev.temp||1)-1)):SV&&SV.camp?Math.min(5,campTemp()-1):2;pool=CN69_TAB[i].map(function(x){return x[0]}).filter(function(x){return CN69.info[x]});id=pool[vnHash((cfg.n||'x')+'#'+(cfg.num||'')+i)%pool.length]}}catch(e){id=null}
+   if(id&&CN69.info[id]){var c={};for(k in cfg)c[k]=cfg[k];c.vid='c50_'+id;return ant.call(this,c,tipo)}}return ant.apply(this,arguments)}})(buildKart);
+ // ---------- loja ----------
+ var fotos=cn69Txt('fotos')||{};
+ lojaImg=(function(ant){return function(id,cls){var n=cn69Id(id);if(!n)return ant.apply(this,arguments);var f=fotos[n];return '<span class="lfoto">'+(f?'<img src="data:image/jpeg;base64,'+f+'" alt="">':'<span class="lsem">🏎️</span>')+'</span>'}})(lojaImg);
+ lojaCat=function(x){return x.tier===undefined?0:x.tier};
+ ACOES.catLoja=function(c){if(!CARG)return;CARG.cat=c==='ferro'?c:+c;CARG.confirma='';if(c==='ferro'){telaFerro69();return}var l=CN69_LISTA.filter(function(x){return x.tier===CARG.cat});telaGaragem(null,null,(l.filter(function(x){return SV.tem.indexOf(x.id)>=0})[0]||l[0]).id)};
+ ACOES.ferro69=function(){telaFerro69()};
+ blocoCarros=function(v){var cat=typeof CARG.cat==='number'?CARG.cat:v.tier||0,meu=SV.tem.indexOf(v.id)>=0,trav=!meu&&v.lib>=SV.lib69,h='<div class="painel lojap"><h3>CONCESSIONÁRIA · '+SV.lib69+' DE '+CN69_LISTA.length+' LIBERADOS</h3>'+bot('ferro69','','🔧 FERRO-VELHO','cb',' data-foco="carros"')+' '+bot('venderTela','','💰 VENDER','cb vendeb',' data-foco="carros"')+'<div class="lchips">';
+  CN69_TEMP.forEach(function(n,i){h+=bot('catLoja',i,n,'lchip'+(i===cat?' ligado':''),' data-foco="carros"')});h+='</div><div class="lgrid">';
+  CN69_LISTA.filter(function(x){return x.tier===cat}).forEach(function(x){var tem=SV.tem.indexOf(x.id)>=0,tr=!tem&&x.lib>=SV.lib69;h+=bot('carro',x.id,lojaImg(x.id)+'<b>'+x.n+'</b><small>'+(tem?(SV.ativo.kart===x.id?'✔ em uso':'na garagem'):tr?'🔒 '+(x.lib-SV.lib69+1)+' vitória'+(x.lib>SV.lib69?'s':''):'🪙 '+milhar(x.preco))+' · '+x.kmh+' km/h</small>','lcard'+(x.id===v.id?' ligado':'')+(tr?' trav':''),' data-foco="carros"')});
+  h+='</div></div><div class="painel"><h3>'+v.n.toUpperCase()+'</h3><p class="nota">'+CN69_ESP[v.esp][0]+' Especialidade: <b>'+CN69_ESP[v.esp][1]+'</b></p><p>'+v.d+'</p>'+habHtml(v.id)+'<p class="ganho">Velocidade: <b>'+Math.round(kmhDe(v))+' km/h</b></p>'+barrasAtributos(atributos(veiculoDe().id),atributos(v.id));
+  if(meu){var f=cn69Falta(v.id);if(f.length)h+='<p class="aviso">Falta reformar: '+f.map(function(r){return r[1]}).join(', ')+'</p>'+bot('reforma69',v.id,'🔨 REFORMAR','cb grande',' data-foco="carros"');h+=SV.ativo.kart===v.id?'<p class="ok">✔ Este é o seu carro em todas as corridas.</p>':bot('usar',v.id,'USAR ESTE','cb grande',' data-foco="carros"');
+   h+=podeVender(v.id)?bot('vender',v.id,CARG.confirma==='venda'+v.id?'APERTE DE NOVO PARA VENDER':'VENDER · 🪙 '+milhar(precoVenda(v.id)),'cb perigo2',' data-foco="carros"'):'<p class="nota">Você não pode vender o seu único carro.</p>'}
+  else if(trav)h+='<p class="trava">🔒 Cada corrida vencida libera um carro. Faltam '+(v.lib-SV.lib69+1)+'.</p>';else h+=bot('comprar',v.id,CARG.confirma===v.id?'APERTE DE NOVO PARA COMPRAR':'COMPRAR · 🪙 '+milhar(v.preco),'cb grande'+(SV.dinheiro<v.preco?' caro':''),' data-foco="carros"');
+  return h+'</div>'};
+ // ---------- ferro-velho ----------
+ ACOES.usado69=function(n){var id='c50_'+n,p=CN69_USADOS[n][0];if(SV.tem.indexOf(id)>=0){brinde('Você já tem esse carro.');return}if(SV.dinheiro<p){erroSom();brinde('Faltam '+milhar(p-SV.dinheiro)+' moedas.',true);return}if(CN69.conf!==n){CN69.conf=n;telaFerro69();trava=performance.now()+400;return}if(performance.now()<trava)return;
+  CN69.conf='';SV.dinheiro-=p;SV.tem.push(id);SV.ref69[id]={lat:0,pin:0,mot:0,pne:0,fre:0,rod:0};SV.ativo.kart=id;carreiraGravar();sfxCaixa();telaReforma69(id);brinde('🚗 '+acha(VEICULOS,id).n+' é seu! Agora é hora de reformar.')};
+ ACOES.reforma69=function(id){telaReforma69(id)};
+ ACOES.faz69=function(x){var p=x.split('|'),id=p[0],r=CN69_REF.filter(function(q){return q[0]===p[1]})[0],u=cn69Usado(id);if(!u||!r||u[r[0]])return;var v=cn69PrecoRef(id,r);if(SV.dinheiro<v){erroSom();brinde('Faltam '+milhar(v-SV.dinheiro)+' moedas. Corra para ganhar mais.',true);return}
+  SV.dinheiro-=v;u[r[0]]=1;if(r[0]==='pin')CN69.tintaGratis=id,SV.gratis69=id;carreiraGravar();try{oficinaServico()}catch(e){}telaReforma69(id);brinde(cn69Falta(id).length?r[1]+' pronto!':'🏆 '+acha(VEICULOS,id).n+' está novinho!')};
+ ACOES.sai69=function(){telaMapa()};
+})();
+function telaFerro69(){if(CARG)sairGaragem();ambienteSeguro();var prim=!SV.tem.length,fotos=1,h=(prim?'<div class="inicio ferro69"><small>O COMEÇO DE TUDO</small><h1>FERRO-VELHO DO <b>TONHÃO</b></h1><p>Você tem <b>'+milhar(SV.dinheiro)+' moedas</b>. Escolha um carro judiado, compre e reforme do seu jeito.</p>':cabecalho('garagem')+'<div class="crolo"><div class="painel"><h3>🔧 FERRO-VELHO · '+milhar(SV.dinheiro)+' MOEDAS</h3>')+'<div class="lgrid ferro">';
+ Object.keys(CN69_USADOS).forEach(function(n){var v=acha(VEICULOS,'c50_'+n);if(!v)return;var p=CN69_USADOS[n][0],tem=SV.tem.indexOf(v.id)>=0,t=0;CN69_REF.forEach(function(r){t+=cn69PrecoRef(v.id,r)});h+=bot('usado69',n,lojaImg(v.id).replace('lfoto"','lfoto velho69"')+'<b>'+v.n+'</b><small>'+(tem?'✔ já é seu':CN69.conf===n?'APERTE DE NOVO · 🪙 '+milhar(p):'🪙 '+milhar(p))+'<br>Reforma completa: 🪙 '+milhar(t)+'</small>','lcard')});
+ h+='</div>'+(prim?'':'</div></div><div class="acoes">'+bot('aba','garagem','Voltar à oficina','cb grande')+bot('aba','mapa','Calendário')+'</div>')+(prim?'</div>':'');tela('ferro69',h,function(){if(SV.tem.length)telaMapa();else carFechar()},'usado69:'+(CN69.conf||'besourinho'))}
+function telaReforma69(id){if(!CARG){CARG={aba:'carros',tipo:'kart',id:id,confirma:'',chave:'',foco:'carros'};oficinaEntrar()}CARG.id=id;CARG.aba='reforma';CARG.foco='carros';mostrarRivais(false);mostrarCarro(id);CARG.chave='';var v=acha(VEICULOS,id),u=cn69Usado(id)||{},n=CN69_REF.filter(function(r){return u[r[0]]}).length,
+ h='<div class="crolo ref69"><div class="painel"><h3>REFORMA · '+v.n.toUpperCase()+'</h3><p>🪙 <b>'+milhar(SV.dinheiro)+' moedas</b> · reforma '+Math.round(n/6*100)+'%</p><div class="barg"><i style="width:'+n/6*100+'%"></i></div><p>Velocidade agora: <b>'+Math.round(kmhDe(v))+' km/h</b></p><div class="pecas">';
+ CN69_REF.forEach(function(r){var ok=u[r[0]],p=cn69PrecoRef(id,r),pr={ref69:{}};pr.ref69[r[0]]=1;h+=cartaoPeca('faz69',id+'|'+r[0],r[1],(ok?'✔ pronto':'🪙 '+milhar(p)+' · '+r[2]),{lat:'geral',pin:'pintura',mot:'motor',pne:'pneus',fre:'freios',rod:'rodas'}[r[0]],ok?null:pr,ok?'ligado':SV.dinheiro<p?'caro':'')});
+ h+='</div><p class="nota">Dá para correr a Temporada 1 com o carro judiado. Para entrar na Temporada 2 ele precisa estar todo reformado.</p></div></div><div class="acoes">'+(u.pin?bot('ofAba','pintura','🎨 Escolher a cor','cb'):'')+bot('aba','garagem','🔧 Oficina','cb')+bot('sai69','','IR PARA AS CORRIDAS','cb grande')+'</div>';
+ tela('garagem',h,function(){telaMapa()},'faz69:'+id+'|'+((cn69Falta(id)[0]||CN69_REF[0])[0]),'gar oficina')}
+if(CN69.on){(function(){
+ telaInicio=(function(ant){return function(){var h='<div class="inicio"><small>MODO CARREIRA</small><h1>LENDAS DO <b>ASFALTO</b></h1><p>Você chega sem carro, com <b>3.000 moedas</b>. No ferro-velho, escolha um carro judiado, reforme e vá para a pista.</p><p>São <b>50 corridas</b>, e cada vitória libera um carro novo na loja. São '+CN69_LISTA.length+' carros!</p>'+bot('nova','','COMEÇAR CARREIRA','cb grande')+bot('slots','','👥 VER OUTROS SAVES','cb')+bot('sair','','VOLTAR','cb')+'<p class="nota">Esta é a carreira nova. A antiga continua guardada.</p></div>';tela('inicio',h,carFechar,'nova:')}})(telaInicio);
+ telaMapa=(function(ant){return function(){if(SV&&SV.v69&&!SV.tem.length){telaFerro69();return}return ant.apply(this,arguments)}})(telaMapa);
+ ACOES.proximaTemp=(function(ant){return function(){var f=SV&&SV.v69?cn69Falta(SV.ativo.kart):[];if(f.length){erroSom();brinde('Termine a reforma do carro para entrar na próxima temporada.',true);telaReforma69(SV.ativo.kart);return}return ant.apply(this,arguments)}})(ACOES.proximaTemp);
+ CENAS.intro.f[0]=[3,'Olha só, cara nova no campeonato. Esse carro aí já viu dias melhores, hein?'];
+ var st=document.createElement('style');st.textContent='.velho69 img{filter:sepia(.55) saturate(.55) contrast(.9) brightness(.8)}.ferro69{max-width:min(62em,94vw)!important}.lgrid.ferro{grid-template-columns:repeat(auto-fill,minmax(10.5em,1fr))}.nota69{border:2px solid}.lcard.trav img{filter:grayscale(.8) brightness(.55)}';document.head.appendChild(st)})()}
 /* ===== v65 PINTURA E ADESIVOS (aba Pintura da oficina): cor principal, acabamento (brilhante, fosco, metálico,
    perolado), cor dos detalhes, número, faixas e 10 desenhos próprios. Prévia no carro 3D, salvo por carro
    (SV.pint65[id]) e vale na corrida, na oficina e na garagem. Só o carro do jogador muda (os rivais com o mesmo
@@ -11407,6 +11575,199 @@ function pt65Inserir(){if(!CARG||CARG.aba!=='pintura'||!$('ov'))return;var rolo=
   // redesenha a aba e volta ao mesmo botão
   telaGaragem();var r2=$('ov').querySelector('.crolo');if(r2)r2.scrollTop=topo;var l2=botoes(),alvo=l2.filter(function(x){return x.dataset.p65===b.dataset.p65})[0];sel=alvo?l2.indexOf(alvo):Math.max(0,i);marcar()}})}
 if(typeof telaGaragem==='function')telaGaragem=(function(ant){return function(){var r=ant.apply(this,arguments);try{pt65Inserir()}catch(e){console.error('pt65 aba: '+e)}return r}})(telaGaragem);
+/* ===== v69 PINTURA PAGA (so na carreira nova, SV.v69): ver no carro e de graca, so paga ao APLICAR.
+   7 acabamentos (brilhante 150, fosco 300, acetinado 400, metalico 600, perolado 1000, cromado 2000, camaleao 3000),
+   paleta com muitas cores, adesivos 150 cada mudanca. A 1a pintura depois da reforma do ferro-velho e de graca (SV.gratis69).
+   Fora da aba Pintura o carro usa so o que foi pago (SV.pago69[id]). Indices antigos (0-3) ficam iguais. ===== */
+PT65_ACAB.push(['Acetinado','meio brilho, suave'],['Cromado','espelho de metal'],['Camaleão','muda de cor no ângulo']);
+var PT69_PRECO=[150,300,600,1000,400,2000,3000],PT69_ORDEM=[0,1,4,2,3,5,6];
+var PT69_PAL=(function(){var L=[],i,j;for(i=0;i<16;i++)for(j=0;j<3;j++){var c=new THREE.Color().setHSL(i/16,j===0?.85:j===1?.75:.6,[.62,.46,.28][j]);L.push(c.getHex())}
+ [0xffffff,0xd8dde3,0xa9b0ba,0x6e757e,0x3b4048,0x121418,0x8a5a2b,0xc9a36a,0x5a6b3a].forEach(function(x){L.push(x)});return L})();
+function pt69On(){return typeof SV!=='undefined'&&SV&&SV.v69}
+pt65Padrao=(function(ant){return function(){var p=ant();p.rgb=-1;return p}})(pt65Padrao);
+pt65Usado=(function(ant){return function(c){return ant(c)||(c.cor===-2&&c.rgb>=0)}})(pt65Usado);
+function pt69Pago(id){var o=SV.pago69&&SV.pago69[id],p=pt65Padrao();if(o)for(var k in p)if(typeof o[k]==='number')p[k]=o[k];return p}
+function pt69Edita(){return typeof CARG!=='undefined'&&CARG&&CARG.aba==='pintura'}
+var pt69Rasc=pt65De;
+pt65De=function(id){if(pt69On()&&!pt69Edita())return pt69Pago(id);return pt69Rasc(id)};
+function pt69Custo(id){var d=pt69Rasc(id),p=pt69Pago(id),t=0;
+ if(d.cor!==p.cor||(d.cor===-2&&d.rgb!==p.rgb)||d.acab!==p.acab)t+=PT69_PRECO[d.acab]||150;
+ ['cd','num','fx','des'].forEach(function(k){if(d[k]!==p[k])t+=150});return t}
+// acabamentos novos no material
+pt65Mat=(function(ant){return function(base,c){var a=c.acab;if(a<4)return ant(base,c);var m=ant(base,Object.assign({},c,{acab:a===6?3:a===5?2:1}));
+ if(a===4){m.roughness=.4;m.metalness=.15;m.clearcoat=.45;m.clearcoatRoughness=.3;m.envMapIntensity=.95}
+ else if(a===5){m.roughness=.04;m.metalness=1;m.clearcoat=1;m.clearcoatRoughness=.02;m.envMapIntensity=2.4}
+ else{m._u65.uPer65.value=2;m.roughness=.14;m.metalness=.5;m.clearcoat=1;m.clearcoatRoughness=.03;m.envMapIntensity=1.6}return m}})(pt65Mat);
+PT65_GLSL=PT65_GLSL.replace('diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.7,.92,1.3)+vec3(.06,0.,.14),f65*.85);',
+ 'vec3 t65=uPer65>1.5?diffuseColor.gbr*1.3+vec3(.05,0.,.12):diffuseColor.rgb*vec3(.7,.92,1.3)+vec3(.06,0.,.14);diffuseColor.rgb=mix(diffuseColor.rgb,t65,f65*(uPer65>1.5?1.:.85));');
+// cor livre da paleta
+cfgDe=(function(ant){return function(id,troca){var o=ant.apply(this,arguments);try{var c=pt65De(id);if(c.cor===-2&&c.rgb>=0){o.col=c.rgb;o.hel=hexCor(o.col)}}catch(e){}return o}})(cfgDe);
+function pt69Hex(x){return '#'+('00000'+x.toString(16)).slice(-6)}
+pt65Painel=(function(ant){return function(id){var h=ant(id);if(!pt69On())return h;var c=pt69Rasc(id),cu=pt69Custo(id),gr=SV.gratis69===id;
+ h=h.replace('PINTURA PERSONALIZADA · GRÁTIS','PINTURA PERSONALIZADA').replace('Muda só o seu carro. A prévia aparece no carro ao lado.','Ver no carro é de graça. Você só paga quando aplicar.');
+ var topo='<div class="pecas pag69">'+(cu||gr&&cu?'':'')+(cu?pt65Botao('pagar.1',gr?'✔ APLICAR DE GRAÇA':'✔ APLICAR · 🪙 '+milhar(cu),gr?'primeira pintura da reforma':'você tem '+milhar(SV.dinheiro),false)+pt65Botao('desfaz.1','↩ Desfazer','volta para a pintura atual',false):'<p class="ok">✔ Esta é a pintura do seu carro.</p>')+'</div>';
+ h=h.replace('<h3>COR PRINCIPAL</h3>',topo+'<h3>COR PRINCIPAL</h3>');
+ h=h.replace('<h3>ACABAMENTO</h3>','<h3>QUALQUER COR</h3><div class="pecas pal69">'+PT69_PAL.map(function(x){return '<button class="peca sw69'+(c.cor===-2&&c.rgb===x?' ligado':'')+'" data-p65="rgb.'+x+'" data-foco="pintura" style="background:'+pt69Hex(x)+'"></button>'}).join('')+'</div><h3>ACABAMENTO</h3>');
+ h=h.replace(/<h3>ACABAMENTO<\/h3><div class="pecas">[\s\S]*?<\/div>/,'<h3>ACABAMENTO</h3><div class="pecas">'+PT69_ORDEM.map(function(i){return pt65Botao('acab.'+i,PT65_ACAB[i][0],'🪙 '+milhar(PT69_PRECO[i])+' · '+PT65_ACAB[i][1],c.acab===i)}).join('')+'</div>');
+ return h}})(pt65Painel);
+pt65Acao=(function(ant){return function(id,val){var p=val.split('.'),k=p[0];if(!pt69On())return ant.apply(this,arguments);
+ if(k==='rgb'){var c=pt69Rasc(id);c.cor=-2;c.rgb=+p[1];pt65Gravar(id,c);try{karts[0].m.chave='';mostrarCarro(id)}catch(e){}return}
+ if(k==='desfaz'){pt65Gravar(id,pt69Pago(id));try{karts[0].m.chave='';mostrarCarro(id)}catch(e){}return}
+ if(k==='pagar'){var cu=pt69Custo(id),gr=SV.gratis69===id;if(!cu)return;if(!gr&&SV.dinheiro<cu){erroSom();brinde('Faltam '+milhar(cu-SV.dinheiro)+' moedas. Corra para ganhar mais.',true);return}
+  if(!gr)SV.dinheiro-=cu;else delete SV.gratis69;if(!SV.pago69)SV.pago69={};SV.pago69[id]=pt69Rasc(id);carreiraGravar();try{sfxCaixa()}catch(e){}brinde(gr?'🎨 Pintura nova, de graça!':'🎨 Pintura aplicada! −'+milhar(cu)+' moedas');return}
+ return ant.apply(this,arguments)}})(pt65Acao);
+(function(){var st=document.createElement('style');st.textContent='.pal69{display:grid!important;grid-template-columns:repeat(12,1fr);gap:.3em}.pal69 .sw69{min-height:2.1em;padding:0;border-radius:.4em;border:2px solid rgba(255,255,255,.18)}.pal69 .sw69.ligado,.pal69 .sw69.foco,.pal69 .sw69:focus{outline:3px solid #ffd23f;border-color:#fff}.pag69 .ok{color:#4be08a;margin:.3em 0}';document.head.appendChild(st)})();
+/* ===== v69 TUNAGEM (so PC, carros novos c50_, aba Carroceria da oficina). Pecas feitas no jogo e encaixadas pela forma do carro
+   (raios na lataria): para-lama alargado / widebody com parafusos, para-choque (labio, splitter), saia, capo (tomada de ar, respiros),
+   aerofolio (rabeta, asa de pista, asa de drift, sem), altura, rodas (modelo, tamanho, cor, letra, pinca, offset, cambagem, pneu largo), vidro.
+   Kits prontos Rua/Drift/Rally/Arrancada/Pista. Ver no carro e de graca; APLICAR paga so o que mudou. Pago em SV.tun69[id], rascunho em CN69.tunR.
+   Efeito na corrida (tun69Efeito): rebaixado curva+ terra-; elevado terra+; largo segura+ final-; asa curva+ final-. ===== */
+var TUN69=[
+ ['alt','ALTURA',[[0,'Original',0],[-.05,'Rebaixado',300],[-.09,'Bem baixo',500],[.07,'Elevado (terra)',300]]],
+ ['pl','PARA-LAMA',[[0,'Original',0],[1,'Alargado',800],[2,'Widebody com parafusos',2200]]],
+ ['pc','PARA-CHOQUE',[[0,'Original',0],[1,'Lábio',400],[2,'Splitter de pista',900]]],
+ ['sa','SAIA LATERAL',[[0,'Sem saia',0],[1,'Saia esportiva',600]]],
+ ['cp','CAPÔ',[[0,'Original',0],[1,'Tomada de ar',500],[2,'Respiros',450]]],
+ ['aw','AEROFÓLIO',[[0,'Original',0],[1,'Rabeta',600],[2,'Asa de pista',1800],[3,'Asa de drift',2400],[4,'Sem aerofólio',150]]],
+ ['roda','MODELO DA RODA',[['','Original',0],['calota','Calota',500],['rallye','Rallye',700],['americana','Americana',900],['seis','Seis raios',1500],['y','Y esportiva',2500]]],
+ ['aro','TAMANHO DA RODA',[[1,'Original',0],[1.1,'Maior',800],[1.2,'Bem grande',1400]]],
+ ['rodac','COR DA RODA',[[-1,'Original',0],[0xd8dde3,'Prata',500],[0x15171a,'Preta',500],[0xd4a63a,'Dourada',700],[0xd61f2c,'Vermelha',600],[0x2468f0,'Azul',600],[0xeef2f6,'Branca',500]]],
+ ['letra','LETRA DO PNEU',[[-1,'Original',0],[0xf0efe6,'Branca',150],[0xf7c62e,'Amarela',150],[0xd61f2c,'Vermelha',150],[0x111214,'Sem letra',150]]],
+ ['pinca','PINÇA DO FREIO',[[-1,'Original',0],[0xd61f2c,'Vermelha',300],[0xf5c400,'Amarela',300],[0x2468f0,'Azul',300],[0x9be51f,'Verde',300]]],
+ ['fora','RODA PARA FORA',[[0,'Original',0],[.04,'Um pouco',400],[.08,'Bem para fora',600]]],
+ ['camb','CAMBAGEM',[[0,'Reta',0],[.05,'Leve',400],[.11,'Drift',600]]],
+ ['larg','PNEU',[[1,'Original',0],[1.15,'Largo',800],[1.3,'Bem largo',1300]]],
+ ['vidro','VIDRO',[[0,'Original',0],[.82,'Fumê',300],[.95,'Escuro total',400]]]];
+var TUN69_KITS=[['🏙️','Rua',{alt:-.05,roda:'seis',aro:1.1,rodac:0x15171a,pc:1,sa:1}],['🌀','Drift',{alt:-.05,pl:1,camb:.11,fora:.04,aw:3,roda:'y',rodac:0xd8dde3}],
+ ['⛰️','Rally',{alt:.07,roda:'rallye',rodac:0xeef2f6,larg:1.15,cp:2}],['🚀','Arrancada',{alt:-.03,roda:'americana',larg:1.3,cp:1,aw:1,letra:0xf0efe6}],
+ ['🏁','Pista',{alt:-.09,pl:2,pc:2,sa:1,aw:2,roda:'y',aro:1.1,pinca:0xd61f2c}]];
+function tun69Padrao(){var o={};TUN69.forEach(function(x){o[x[0]]=x[2][0][0]});return o}
+function tun69Limpa(o){var p=tun69Padrao();if(o)for(var k in p)if(o[k]!==undefined&&typeof o[k]===typeof p[k])p[k]=o[k];return p}
+function tun69Pago(id){return tun69Limpa(SV&&SV.tun69&&SV.tun69[id])}
+function tun69Rasc(id){CN69.tunR=CN69.tunR||{};return CN69.tunR[id]||(CN69.tunR[id]=tun69Pago(id))}
+function tun69Edita(id){return typeof CARG!=='undefined'&&CARG&&CARG.aba==='carroceria'&&CARG.id===id}
+function tun69Preco(k,v){var L=TUN69.filter(function(x){return x[0]===k})[0];if(!L)return 0;var o=L[2].filter(function(x){return x[0]===v})[0];return o?o[2]:0}
+function tun69Custo(id){var d=tun69Rasc(id),p=tun69Pago(id),t=0;for(var k in d)if(d[k]!==p[k])t+=tun69Preco(k,d[k]);return t}
+// opcoes -> o que cn69Monta entende (cfg.t50)
+function tun69T(o){var T={pl:o.pl,pc:o.pc,sa:o.sa,cp:o.cp,aw:o.aw};if(o.alt)T.alt=o.alt;if(o.aw)T.asa=1;if(o.vidro)T.vidro=o.vidro;if(o.roda)T.roda=o.roda;if(o.aro!==1)T.aro=o.aro;
+ if(o.rodac>=0)T.rodac=o.rodac;if(o.letra>=0)T.letra=o.letra;if(o.pinca>=0)T.pinca=o.pinca;var f=o.fora+(o.pl===1?.05:o.pl===2?.1:0);if(f)T.fora=f;if(o.camb)T.camb=o.camb;if(o.larg!==1)T.larg=o.larg;return T}
+function tun69Efeito(id){var o=SV&&SV.tun69&&SV.tun69[id]?tun69Pago(id):null,e={kmh:0,ace:0,ade:0,con:0,fre:0};if(!o)return e;
+ var terra=typeof CAR!=='undefined'&&CAR&&CAR.ev&&cn69Cat(CAR.ev)==='t';
+ if(o.alt<0){e.ade+=o.alt<-.07?.03:.02;if(terra){e.con-=.04;e.ade-=.04}}else if(o.alt>0){if(terra){e.ade+=.03;e.con+=.02}else e.ade-=.01}
+ if(o.pl===1){e.ade+=.02;e.kmh-=1}else if(o.pl===2){e.ade+=.04;e.kmh-=3}
+ if(o.aw===1)e.ade+=.01;else if(o.aw===2){e.ade+=.04;e.kmh-=3}else if(o.aw===3){e.ade+=.03;e.con+=.02;e.kmh-=3}else if(o.aw===4)e.kmh+=1;
+ if(o.larg>1){e.ade+=o.larg>1.2?.04:.02;e.kmh-=o.larg>1.2?2:1}if(o.pc===2)e.ade+=.01;if(o.camb>.1)e.con+=.02;return e}
+// ---------- pecas no carro ----------
+function tun69Med(c){if(c.med)return c.med;var ms=[c.g.c_pint,c.g.c_resto].filter(Boolean).map(function(g){if(!g.boundingSphere)g.computeBoundingSphere();return new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}))}),rc=new THREE.Raycaster(),M=c.meta,S=CN69.S,V=THREE.Vector3;
+ function hit(o,d){rc.set(o,d);rc.far=60;var h=rc.intersectObjects(ms,false);return h.length?h[0].point:null}
+ var R={},fz=M.rodas[0][1]*S,rz=M.rodas[2][1]*S;
+ R.top=function(x,z){var p=hit(new V(x,12,z),new V(0,-1,0));return p?p.y:null};
+ R.baixo=function(x,z){var p=hit(new V(x,-5,z),new V(0,1,0));return p?p.y:.18*S};
+ R.lado=function(y,z){var p=hit(new V(12,y,z),new V(-1,0,0));return p?Math.abs(p.x):M.W*S};
+ var f=hit(new V(0,.34*S,30),new V(0,0,-1)),r=hit(new V(0,.5*S,-30),new V(0,0,1));R.zF=f?f.z:M.yF*S;R.zR=r?r.z:M.yR*S;R.fz=fz;R.rz=rz;
+ ms.forEach(function(m){m.material.dispose()});return c.med=R}
+var TUN69_M={};function tun69Mat(n){if(TUN69_M[n])return TUN69_M[n];var o={carbono:{color:lin(0x17191c),roughness:.32,metalness:.35},preto:{color:lin(0x0b0c0e),roughness:.85,metalness:0},metal:{color:lin(0xc2c8cf),roughness:.22,metalness:1}}[n];
+ return TUN69_M[n]=new THREE.MeshStandardMaterial(o)}
+function cn69Pecas(m,corpo,c,T,tinta,cfg){if(!(T.pl||T.pc||T.sa||T.cp||T.aw))return;var M=c.meta,S=CN69.S,D=tun69Med(c),g=new THREE.Group();corpo.add(g);m.t69=g;
+ function caixa(w,h,d,mat,x,y,z,rx){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);if(rx)o.rotation.x=rx;o.castShadow=true;g.add(o);return o}
+ var W=M.W*S,fora=(T.fora||0)*S;
+ // para-lamas
+ if(T.pl)M.rodas.forEach(function(r){var R=r[2]*S,l=r[3]*(T.larg||1)*S,z=r[1]*S,lado=r[0]>0?-1:1,xr=Math.abs(r[0])*S+fora+(l-r[3]*S)*.5+l*.5,xb=D.lado(R*1.7,z),x=Math.max(xr-.02,xb-.01),rad=R*(T.pl===2?1.28:1.2),tb=T.pl===2?.085:.055;
+  var t=new THREE.Mesh(new THREE.TorusGeometry(rad,tb,6,22,Math.PI),tinta);t.rotation.y=Math.PI/2;t.scale.z=T.pl===2?1.9:1.4;var yc=R-(T.alt||0)*S*.6;t.position.set(lado*x,yc,z);t.castShadow=true;g.add(t);
+  if(T.pl===2)for(var i=0;i<8;i++){var a=.18+i*(Math.PI-.36)/7,p=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.03,8),tun69Mat('metal'));p.rotation.z=Math.PI/2;p.position.set(lado*(x+tb*1.5),yc+Math.sin(a)*(rad+tb*.2),z+Math.cos(a)*(rad+tb*.2));g.add(p)}});
+ // para-choque
+ if(T.pc){var yb=D.baixo(0,D.zF-.25*S);caixa(W*2*(T.pc===2?.97:.84),T.pc===2?.028:.035,T.pc===2?.32:.16,T.pc===2?tun69Mat('carbono'):tinta,0,yb-.01,D.zF-(T.pc===2?.1:.04));
+  if(T.pc===2)[-1,1].forEach(function(s){var o=caixa(.02,.09,.18,tun69Mat('carbono'),s*W*.97,yb+.04,D.zF-.12);o.rotation.y=s*.25})}
+ // saia
+ if(T.sa){var z0=D.fz-M.rodas[0][2]*S*1.25,z1=D.rz+M.rodas[2][2]*S*1.25,ys=D.baixo(W*.8,(z0+z1)/2);[-1,1].forEach(function(s){caixa(.07,.1,z0-z1,tinta,s*(D.lado(ys+.12,(z0+z1)/2)+.015),ys+.03,(z0+z1)/2)})}
+ // capo
+ if(T.cp){var zc=D.fz-.05*S,y0=D.top(0,zc+.25),y1=D.top(0,zc-.25);if(y0!==null&&y1!==null){var inc=Math.atan2(y1-y0,.5),ym=(y0+y1)/2;
+  if(T.cp===1){caixa(.56,.11,.52,tinta,0,ym+.04,zc,-inc);caixa(.48,.075,.02,tun69Mat('preto'),0,ym+.045+Math.sin(inc)*.26,zc+.26,-inc)}
+  else[-1,1].forEach(function(s){for(var i=0;i<4;i++)caixa(.2,.018,.035,tun69Mat('preto'),s*.3,ym+.012+Math.sin(inc)*(.12-i*.08),zc+.12-i*.08,-inc)})}}
+ // aerofolio
+ if(T.aw&&T.aw<4){var zw=D.zR+(T.aw===1?.12:.3),yt=D.top(0,zw+(T.aw===1?.06:0));if(yt===null)yt=(M.rabo?M.rabo[0]:.9)*S;
+  if(T.aw===1)caixa(W*1.6,.05,.24,tinta,0,yt+.02,zw,.32);
+  else{var h=T.aw===2?.36:.56,pw=W*2*(T.aw===2?.92:.98),ang=T.aw===2?-.12:-.2,mt=tun69Mat('carbono');
+   [-1,1].forEach(function(s){caixa(.04,h,.13,mt,s*W*.42,yt+h/2,zw);caixa(.025,.24,.42,T.aw===3?tinta:mt,s*pw/2,yt+h+.04,zw)});caixa(pw,.035,T.aw===2?.34:.4,mt,0,yt+h,zw,ang);
+   if(T.aw===3)caixa(pw*.97,.03,.16,mt,0,yt+h+.11,zw-.14,ang*1.6)}}}
+// ---------- configuracao do carro: na aba Carroceria mostra o rascunho ----------
+cfgDe=(function(ant){return function(id,troca){var o=ant.apply(this,arguments);try{if(cn69Id(id)&&SV&&SV.v69){var t=tun69Edita(id)?tun69Rasc(id):tun69Pago(id);o.t50=JSON.stringify(tun69T(t))}}catch(e){}return o}})(cfgDe);
+// ---------- aba Carroceria ----------
+function tun69Hex(x){return '#'+('00000'+x.toString(16)).slice(-6)}
+function tun69Painel(id){var d=tun69Rasc(id),p=tun69Pago(id),cu=tun69Custo(id),v=acha(VEICULOS,id),e=tun69Efeito(id),
+ h='<div class="painel" id="tun69"><h3>TUNAGEM · '+v.n.toUpperCase()+'</h3><p class="dica65" style="opacity:.85">Ver no carro é de graça. Você só paga o que mudou quando aplicar.</p><div class="pecas">'+
+  (cu?tun69Bot('pagar.1','✔ APLICAR · 🪙 '+milhar(cu),'você tem '+milhar(SV.dinheiro))+tun69Bot('desfaz.1','↩ Desfazer','volta ao que está no carro'):'<p class="ok">✔ Esta é a tunagem do seu carro.</p>')+'</div>';
+ h+='<h3>KITS PRONTOS</h3><div class="pecas">'+TUN69_KITS.map(function(k,i){return tun69Bot('kit.'+i,k[0]+' '+k[1],'aplica várias peças')}).join('')+'</div>';
+ TUN69.forEach(function(L){h+='<h3>'+L[1]+'</h3><div class="pecas">'+L[2].map(function(o,i){var cor=(L[0]==='rodac'||L[0]==='letra'||L[0]==='pinca')&&o[0]>=0?tun69Hex(o[0]):null;
+  return tun69Bot('op.'+L[0]+'.'+i,(cor?'<i class="cor" style="background:'+cor+'"></i>':'')+o[1],d[L[0]]===o[0]?'✔ escolhido':p[L[0]]===o[0]?'no carro':o[2]?'🪙 '+milhar(o[2]):'grátis',d[L[0]]===o[0])}).join('')+'</div>'});
+ return h+'<p class="nota">Rebaixado: curva melhor, terra pior. Elevado: melhor na terra. Pneu e para-lama largos seguram mais e perdem um pouco de final. Asa: curva melhor, final menor.</p></div>'}
+function tun69Bot(v,nome,info,lig){return '<button class="peca'+(lig?' ligado':'')+'" data-t69="'+v+'" data-foco="carroceria"><b>'+nome+'</b><small>'+(info||'')+'</small></button>'}
+function tun69Acao(id,val){var p=val.split('.'),k=p[0],d=tun69Rasc(id);
+ if(k==='op'){var L=TUN69.filter(function(x){return x[0]===p[1]})[0];d[p[1]]=L[2][+p[2]][0]}
+ else if(k==='kit'){var K=TUN69_KITS[+p[1]][2],q=tun69Padrao();for(var c in K)q[c]=K[c];['rodac','letra','pinca','vidro'].forEach(function(c){if(K[c]===undefined)q[c]=d[c]});CN69.tunR[id]=q}
+ else if(k==='desfaz')CN69.tunR[id]=tun69Pago(id);
+ else if(k==='pagar'){var cu=tun69Custo(id);if(!cu)return;if(SV.dinheiro<cu){erroSom();brinde('Faltam '+milhar(cu-SV.dinheiro)+' moedas. Corra para ganhar mais.',true);return}
+  SV.dinheiro-=cu;SV.tun69[id]=Object.assign({},d);carreiraGravar();try{sfxCaixa()}catch(e){}brinde('🔧 Tunagem aplicada! −'+milhar(cu)+' moedas')}
+ try{karts[0].m.chave='';mostrarCarro(id)}catch(e){console.error('t69 previa: '+e)}}
+function tun69Inserir(){if(!CARG||CARG.aba!=='carroceria'||!SV||!SV.v69||!cn69Id(CARG.id)||!$('ov'))return;var rolo=$('ov').querySelector('.crolo');if(!rolo||rolo.querySelector('#tun69'))return;
+ var id=CARG.id;rolo.querySelectorAll('.painel').forEach(function(x,i){if(i)x.remove()});var d=document.createElement('div');d.innerHTML=tun69Painel(id);var el=d.firstChild,pri=rolo.querySelector('.painel');if(pri)pri.replaceWith(el);else rolo.appendChild(el);
+ el.querySelectorAll('[data-t69]').forEach(function(b){b.onclick=function(){var topo=rolo.scrollTop;tun69Acao(id,b.dataset.t69);telaGaragem();var r2=$('ov').querySelector('.crolo');if(r2)r2.scrollTop=topo;
+  var l2=botoes(),alvo=l2.filter(function(x){return x.dataset.t69===b.dataset.t69})[0];if(alvo){sel=l2.indexOf(alvo);marcar()}}})}
+if(window.CN69&&CN69.on&&typeof telaGaragem==='function')telaGaragem=(function(ant){return function(){var r=ant.apply(this,arguments);try{tun69Inserir()}catch(e){console.error('t69 aba: '+e)}return r}})(telaGaragem);
+/* ===== v69 EXTRAS: (1) EMPINADA - na arrancada, troca de marcha perfeita ou largada perfeita levanta a frente do carro
+   por um instante (so visual, a traseira fica no chao). (2) BUGGY SAI, FICA RALLY - no PC com os carros novos (CN69.on),
+   as pistas de buggy (praia e selva) passam a ser de rally. A carreira antiga e o celular nao mudam. ===== */
+(function(){
+ var EMP_T=.85;
+ function empina(k,f){k.emp=EMP_T;k.empF=f}
+ trocarMarcha=(function(ant){return function(k){var p=k.perf||0,r=ant.apply(this,arguments);if((k.perf||0)>p)empina(k,1);return r}})(trocarMarcha);
+ arrancadaLargou=(function(ant){return function(){var r=ant.apply(this,arguments);karts.forEach(function(k){if(k.boost>=.7&&k.v>0)empina(k,1.35)});return r}})(arrancadaLargou);
+ sync=(function(ant){return function(k,dt){var r=ant.apply(this,arguments);if(k.emp>0&&k.m&&k.m.pv){k.emp=Math.max(0,k.emp-(dt||0));
+   var u=1-k.emp/EMP_T,e=Math.sin(Math.min(1,u*1.15)*Math.PI),a=.13*(k.empF||1)*e*e*(3-2*e);
+   k.m.pv.rotation.x-=a;k.m.pv.position.y+=Math.sin(a)*1.55}return r}})(sync);
+ if(window.CN69&&CN69.on&&typeof PISTAS!=='undefined')PISTAS.forEach(function(p){if(p.carro==='buggy'){p.carro='rally';p.nomeCarro='Rally'}});
+})();
+/* ===== v69 TELA DE CARREGAMENTO + CENA ANTES DA CORRIDA (so PC, carreira nova SV.v69).
+   Carregando: foto do seu carro, pista, tipo de prova, premio, dica e barra. A pagina recarrega para trocar de pista:
+   o script curto que juntar_c50.py poe logo depois de #carregando mostra a mesma tela enquanto o jogo carrega (window.__c69h).
+   Cena: 1a vez em cada pista ~12 s (chegada pelo grid dos rivais + voo pela pista + volta no seu carro);
+   depois ~4 s. Da para pular como antes. Arrancada queima pneu, drift fica de lado, terra levanta poeira,
+   chefao aparece frente a frente. ===== */
+(function(){if(!window.CN69||!CN69.on)return;
+ var DICAS=['Na arrancada, troque a marcha quando o ponteiro entrar na faixa verde.','Segure a bolinha do controle para derrapar e emende um drift no outro.',
+  'Carro de terra segura mais na chuva e na lama.','Reformar o motor devolve a velocidade do carro.','Cada corrida vencida libera um carro novo na loja.',
+  'Escudo protege do foguete e da descarga dos chefões.','Colado atrás de um rival você ganha vácuo.','Pintura cromada e camaleão brilham mais de noite.',
+  'Nos saltos, passe acima da velocidade mostrada na tela.','Perdeu? Dá para tentar de novo e ainda liberar o carro.'];
+ var fotos=null;function foto(n){if(!fotos)fotos=cn69Txt('fotos')||{};return fotos[n]||''}
+ function infoProva(ev,pista){var v=veiculoDe(),n=cn69Id(v&&v.id),t=ev.bonus?['👑','DUELO COM O CHEFÃO']:[(TIPOS_EV[ev.tipo]||{}).ic||'🏁',((TIPOS_EV[ev.tipo]||{}).n||'Corrida').toUpperCase()];
+  var pr=Math.round(PREMIOS[0]*(1+.35*(campTemp()-1)));return {t:Date.now(),carro:v?v.n:'',foto:n?foto(n):'',pista:PISTAS[pista].n,tipo:t[0]+' '+t[1],nome:ev.n||'',premio:pr,dica:DICAS[Math.random()*DICAS.length|0],chefe:ev.bonus?(RIVAIS[idChefe()]||{}).cfg&&RIVAIS[idChefe()].cfg.n||'':''}}
+ irParaPista=(function(ant){return function(pista,id,largar){var r=ant.apply(this,arguments);if(r!==false||!SV||!SV.v69)return r;
+  try{var o=infoProva(evento(id)||{},pista);localStorage.setItem('kart69Carreg',JSON.stringify(o));if(window.__c69h)$('carregando').innerHTML=__c69h(o)}catch(e){console.error('carreg69: '+e)}return r}})(irParaPista);
+ function esconde(){var c=$('carregando');if(!c||c.style.display==='none')return;c.classList.add('sai69');setTimeout(function(){c.style.display='none';c.classList.remove('sai69')},450);try{localStorage.removeItem('kart69Carreg')}catch(e){}}
+ addEventListener('load',function(){setTimeout(function(){if(state!=='intro'&&state!=='count')setTimeout(esconde,1500);},300);setTimeout(esconde,15000)});
+ // ---------- cena ----------
+ var CEN={pre:0,fumo:[],tipo:''};
+ function tipoCena(){var e=CAR&&CAR.ev;if(!e)return '';if(e.bonus)return 'chefe';if(ARRANCADA||e.tipo==='arrancada')return 'arrancada';if(e.tipo==='drift')return 'drift';return P.carro==='rally'||(e.clima)?'terra':''}
+ abertura=(function(ant){return function(){var r=ant.apply(this,arguments);esconde();CEN.pre=0;CEN.tipo='';if(!SV||!SV.v69||!CAR)return r;
+  if(!SV.cena69)SV.cena69={};CEN.tipo=tipoCena();var prim=!SV.cena69[PISTA];if(prim){SV.cena69[PISTA]=1;try{carreiraGravar()}catch(e){}CEN.pre=3.4;introT=-3.4}else introT=Math.max(0,INTRO-4);return r}})(abertura);
+ var ant=vnVoo;vnVoo=function(t){var k=karts[0],R;
+  if(t<0&&CEN.pre){// chegada: passa pelo grid dos rivais ate o seu carro
+   var u=vnSua((t+CEN.pre)/CEN.pre),L=karts.slice().sort(function(a,b){return sDe(a)-sDe(b)}),i=Math.min(L.length-1,u*(L.length-1)),a=L[Math.floor(i)],b=L[Math.min(L.length-1,Math.ceil(i))],f=i-Math.floor(i),
+    x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,h=a.h,fx=Math.sin(h),fz=Math.cos(h),pos=V3(),alvo=V3();
+   if(CEN.tipo==='chefe'&&u>.55){var c=karts[1],w=vnSua((u-.55)/.45),mx=(k.x+c.x)/2,mz=(k.z+c.z)/2;pos.set(mx+fx*(9-4*w),1.6,mz+fz*(9-4*w));alvo.set(mx,1.2,mz);return {pos:pos,alvo:alvo,fov:50}}
+   pos.set(x+fz*6.5+fx*4,1.5+u*.6,z-fx*6.5+fz*4);alvo.set(x,1,z);return {pos:pos,alvo:alvo,fov:48}}
+  R=ant(t);return R};
+ // efeitos por tipo durante a cena
+ function nuvem(cor){var s=new THREE.Sprite(new THREE.SpriteMaterial({map:softT,color:cor,transparent:true,opacity:.5,depthWrite:false}));scene.add(s);s.userData.t=0;CEN.fumo.push(s);return s}
+ introPasso=(function(ant){return function(dt){ant.apply(this,arguments);if(state!=='intro'||!CEN.tipo||!karts[0])return;var k=karts[0],fx=Math.sin(k.h),fz=Math.cos(k.h);
+  if(CEN.tipo==='arrancada'||CEN.tipo==='terra'){if(Math.random()<dt*(CEN.tipo==='arrancada'?26:12)){var s=nuvem(CEN.tipo==='arrancada'?0xd8dce2:0xb89a72),l=(Math.random()<.5?-1:1)*1.1;s.position.set(k.x-fx*1.6+fz*l,(k.y||0)+.4,k.z-fz*1.6-fx*l);s.userData.v=[-fx*2+(Math.random()-.5),1+Math.random(),-fz*2+(Math.random()-.5)]}
+   if(CEN.tipo==='arrancada'&&k.m&&k.m.wheels)k.m.wheels.forEach(function(w,q){if(q>1)w.roll.rotation.x+=dt*40})}
+  if(CEN.tipo==='drift'&&k.m&&k.m.pv)k.m.pv.rotation.y=k.h+.42*Math.min(1,Math.max(0,introT)/3);
+  CEN.fumo=CEN.fumo.filter(function(s){var d=s.userData;d.t+=dt;s.position.x+=d.v[0]*dt;s.position.y+=d.v[1]*dt;s.position.z+=d.v[2]*dt;s.scale.setScalar(1.2+d.t*3.2);s.material.opacity=.5*Math.max(0,1-d.t/1.6);
+   if(d.t>1.6){scene.remove(s);s.material.dispose();return false}return true})}})(introPasso);
+ pularAbertura=(function(ant){return function(){var r=ant.apply(this,arguments);CEN.fumo.forEach(function(s){scene.remove(s);s.material.dispose()});CEN.fumo=[];return r}})(pularAbertura);
+ var st=document.createElement('style');st.textContent='#carregando.sai69{opacity:0;transition:opacity .4s}';document.head.appendChild(st);
+})();
 /* ===== V65_FPS: (1) "Aumentar imagem (tipo FSR)": desenha menor e amplia com um filtro que segue as bordas (EASU simplificado)
    e depois realca a nitidez (RCAS simplificado). Desligado = exatamente o caminho de antes.
    (2) Recorte por distancia/visao das instancias espalhadas (arvores, plateia, tufos): o three r128 nao sabe o tamanho real
