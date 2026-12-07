@@ -13837,13 +13837,24 @@ function d74Modo(){var m=typeof OP!=='undefined'&&OP.dano74!==undefined?OP.dano7
    s.material.opacity=b.op*Math.min(1,u*5)*(1-u)*(1-u*.4);
    if(u>.3){var cl=s.material.color;cl.r+=(.62-cl.r)*dt*.25;cl.g+=(.62-cl.g)*dt*.25;cl.b+=(.64-cl.b)*dt*.25}}}
  // ---------- pecas que voam ----------
- var GP=[new THREE.BoxGeometry(.9,.06,.5),new THREE.BoxGeometry(.5,.05,.35),new THREE.BoxGeometry(.7,.12,.18),new THREE.TetrahedronGeometry(.16),new THREE.BoxGeometry(1.75,.3,.24)],MPL=new THREE.MeshStandardMaterial({color:0x151515,roughness:.7}),
-  MVI=new THREE.MeshStandardMaterial({color:0xcfe6ff,roughness:.05,metalness:.2,transparent:true,opacity:.7});
+ // pecas com forma de verdade: chapas tortas com borda rasgada, lascas de plastico, cacos de vidro, para-choque curvo,
+ // retrovisor e farol. Feitas uma vez so; cada peca solta usa uma delas.
+ function lasca(w,h,dep,n,dobra){var s=new THREE.Shape();for(var i=0;i<n;i++){var a=i/n*6.2832,r=.62+Math.random()*.38,x=Math.cos(a)*w*.5*r,y=Math.sin(a)*h*.5*r;if(i)s.lineTo(x,y);else s.moveTo(x,y)}s.closePath();
+  var g=new THREE.ExtrudeGeometry(s,{depth:dep,bevelEnabled:false});g.center();g.rotateX(Math.PI/2);
+  if(dobra){var q=g.attributes.position;for(var v=0;v<q.count;v++){var x=q.getX(v),z=q.getZ(v);q.setY(v,q.getY(v)+x*x*dobra+Math.sin(z*7+x*3)*.025)}g.computeVertexNormals()}return g}
+ function choque(){var s=new THREE.Shape(),a0=-.75,a1=.75,R=1.05,r=.93,n=14,i;for(i=0;i<=n;i++){var a=a0+(a1-a0)*i/n;if(i)s.lineTo(Math.sin(a)*R,Math.cos(a)*R);else s.moveTo(Math.sin(a)*R,Math.cos(a)*R)}
+  for(i=n;i>=0;i--){var b=a0+(a1-a0)*i/n;s.lineTo(Math.sin(b)*r,Math.cos(b)*r)}s.closePath();var g=new THREE.ExtrudeGeometry(s,{depth:.3,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:1});g.center();g.rotateX(Math.PI/2);return g}
+ function espelho(){var g=new THREE.SphereGeometry(.14,12,8);g.scale(1.5,.95,.8);return g}
+ function farol(){var g=new THREE.SphereGeometry(.17,14,8,0,6.2832,0,Math.PI/2);g.scale(1.25,.55,1);return g}
+ var GP=[lasca(1.0,.6,.04,11,.22),lasca(.55,.4,.035,9,.3),lasca(.55,.3,.05,7,.1),lasca(.22,.16,.012,3,0),choque(),espelho(),farol(),lasca(.8,.45,.04,10,-.25)],
+  MPL=new THREE.MeshStandardMaterial({color:0x151515,roughness:.7}),
+  MVI=new THREE.MeshStandardMaterial({color:0xcfe6ff,roughness:.05,metalness:.2,transparent:true,opacity:.7}),
+  MFA=new THREE.MeshStandardMaterial({color:0xf4f8ff,roughness:.05,metalness:.1,transparent:true,opacity:.85,emissive:0x333333});
  function corPintura(k){if(k.d74cor)return k.d74cor;var best=null,pt=0;try{k.m.g.traverse(function(o){if(!o.isMesh||!o.material||Array.isArray(o.material))return;var m=o.material;if(!m.color||m.transparent)return;
    var h={};m.color.getHSL(h);var p=(m.clearcoat>0?3:0)+(h.s>.25&&h.l>.08&&h.l<.85?2:0)+(m.metalness>.2&&m.roughness<.6?1:0);if(p>pt){pt=p;best=m}})}catch(e){}
   return k.d74cor=new THREE.MeshStandardMaterial({color:best?best.color.clone():new THREE.Color(.5,.5,.55),metalness:.5,roughness:.4})}
  function pecas(k,mx,mz,forca){if(d74Modo()===0)return;var n=Math.min(MOBI74?4:9,3+Math.round((forca-16)/5)),y0=(k.m&&k.m.g?k.m.g.position.y:(k.y||0))+.8,esc=k.m&&k.m.c50?1.45:1;
-  for(var i=0;i<n;i++){var tipo=i===0?0:i===1?2:Math.random()<.5?3:Math.floor(Math.random()*3),mat=tipo===3?MVI:tipo===2?MPL:corPintura(k);
+  for(var i=0;i<n;i++){var tipo=i===0?(Math.random()<.5?0:7):i===1?2:[1,3,3,2,5,6,7,1][Math.floor(Math.random()*8)],mat=tipo===3?MVI:tipo===2?MPL:tipo===6?MFA:corPintura(k);
    var p=D74.pecas.length>=(MOBI74?14:30)?D74.pecas.shift():null;if(p){p.m.geometry=GP[tipo];p.m.material=mat}else{p={m:new THREE.Mesh(GP[tipo],mat)};p.m.castShadow=!MOBI74;scene.add(p.m)}
    p.m.scale.setScalar(esc*(.8+Math.random()*.5));p.m.position.set(mx+(Math.random()-.5),y0,mz+(Math.random()-.5));var ox=mx-k.x,oz=mz-k.z,ol=Math.sqrt(ox*ox+oz*oz)||1,sp=1.5+forca*.08*Math.random();
    p.vx=ox/ol*sp+(Math.random()-.5)*5+Math.sin(k.h)*k.v*.35;p.vz=oz/ol*sp+(Math.random()-.5)*5+Math.cos(k.h)*k.v*.35;p.vy=3+Math.random()*5;p.ax=(Math.random()-.5)*14;p.az=(Math.random()-.5)*14;p.chao=y0-.75;p.vida=40;p.m.visible=true;D74.pecas.push(p)}}
@@ -13851,6 +13862,9 @@ function d74Modo(){var m=typeof OP!=='undefined'&&OP.dano74!==undefined?OP.dano7
   var p=D74.pecas.length>=(MOBI74?14:30)?D74.pecas.shift():null;if(p){p.m.geometry=GP[4];p.m.material=corPintura(k)}else{p={m:new THREE.Mesh(GP[4],corPintura(k))};p.m.castShadow=!MOBI74;scene.add(p.m)}
   p.m.scale.setScalar(k.m.c50?1:.7);p.m.position.set(k.x+sh*L*lado,y0,k.z+ch*L*lado);p.m.rotation.set(0,k.h,0);
   p.vx=sh*k.v*.45+sh*lado*2+(Math.random()-.5)*3;p.vz=ch*k.v*.45+ch*lado*2+(Math.random()-.5)*3;p.vy=2.5+Math.random()*2;p.ax=(Math.random()-.5)*6;p.az=(Math.random()-.5)*8;p.chao=y0-.45;p.vida=60;p.m.visible=true;D74.pecas.push(p)}
+ // faiscas de metal: riscos rapidos que voam e caem (alem do clarao que o jogo ja tinha)
+ function faiscas(mx,mz,f){var n=Math.min(MOBI74?14:34,Math.round(8+f*.7));for(var i=0;i<n;i++){var a=Math.random()*6.2832,s=6+Math.random()*(8+f*.25);
+   try{emit(mx+(Math.random()-.5)*.6,.6+Math.random()*.5,mz+(Math.random()-.5)*.6,Math.cos(a)*s,2+Math.random()*6,Math.sin(a)*s,Math.random()<.35?0xffffff:Math.random()<.5?0xffd27a:0xff9a2a,.25+Math.random()*.35,.1+Math.random()*.1,0,22,true,1)}catch(e){}}}
  function pecasPasso(dt){for(var i=0;i<D74.pecas.length;i++){var p=D74.pecas[i],m=p.m;if(p.vida<=0)continue;p.vida-=dt;if(p.vida<=0){m.visible=false;continue}
   if(p.vy!==0||Math.abs(p.vx)+Math.abs(p.vz)>.05){p.vy-=22*dt;m.position.x+=p.vx*dt;m.position.y+=p.vy*dt;m.position.z+=p.vz*dt;m.rotation.x+=p.ax*dt;m.rotation.z+=p.az*dt;
    if(m.position.y<=p.chao){m.position.y=p.chao;if(Math.abs(p.vy)>2.5){p.vy=-p.vy*.3;p.vx*=.55;p.vz*=.55;p.ax*=.5;p.az*=.5}else{p.vy=0;p.vx*=Math.pow(.02,dt);p.vz*=Math.pow(.02,dt);p.ax=p.az=0;m.rotation.x=Math.round(m.rotation.x/Math.PI)*Math.PI}}}}}
@@ -13903,7 +13917,7 @@ function d74Modo(){var m=typeof OP!=='undefined'&&OP.dano74!==undefined?OP.dano7
  // ---------- ganchos (instalados uma vez, com o jogo todo carregado) ----------
  function instala(){if(D74.hooks)return;D74.hooks=true;
   if(typeof step==='function'){var st0=step;step=function(k,dt,inp){if(k&&k.d74c!==D74.corrida)iniciaKart(k);antes(k);try{return st0.apply(this,arguments)}finally{depois(k,dt)}}}
-  if(typeof efeitoBatida==='function'){var eb0=efeitoBatida;efeitoBatida=function(mx,mz,forte,quem){var r=eb0.apply(this,arguments);try{var l=Array.isArray(quem)?quem:(quem?[[quem,Math.max(8,forte*1.2)]]:[]);l.forEach(function(p){bate(p[0],mx,mz,p[1])})}catch(e){}return r}}
+  if(typeof efeitoBatida==='function'){var eb0=efeitoBatida;efeitoBatida=function(mx,mz,forte,quem){var r=eb0.apply(this,arguments);try{if(d74Modo()>0&&forte>12)faiscas(mx,mz,forte);var l=Array.isArray(quem)?quem:(quem?[[quem,Math.max(8,forte*1.2)]]:[]);l.forEach(function(p){bate(p[0],mx,mz,p[1])})}catch(e){}return r}}
   // muro: de frente e rapido quase para o carro
   if(typeof muroPasso==='function'){var mp0=muroPasso;muroPasso=function(k,r,lat,WL,dt){var c0=k.muroC>0,v0=k.v;var res=mp0.apply(this,arguments);
    try{if(!c0&&k.muroC>0&&v0>8){var sd=lat>0?1:-1,toward=Math.max(0,Math.min(1,(Math.sin(k.h)*r.x+Math.cos(k.h)*r.z)*sd)),f=v0*toward;
