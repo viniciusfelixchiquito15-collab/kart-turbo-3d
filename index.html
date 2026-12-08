@@ -14130,6 +14130,70 @@ var ER75={ligado:true,n:0,tipos:{largo:0,freio:0,rodou:0,hesita:0}};window.ER75=
    k.er75={tipo:tipo,t:tipo==='largo'?.55+Math.random()*.35:tipo==='freio'?.18+Math.random()*.12:.45+Math.random()*.4}
   }catch(err){}return r};
 }catch(e){console.error('v75_erros: '+e)}})();
+/* ===== V75_SOM: (1) cada carro novo (c50) com o seu ronco. Antes o som do motor vinha so do tipo da pista
+   (kart, buggy, rally, esportivo, dragster), entao os 51 carros novos soavam como o motorzinho de 2 cilindros do kart.
+   Agora o ronco sai da especialidade (arrancada = V8 que estoura, drift = 6 cilindros turbo, terra = 4 turbo de rally,
+   circuito = 4 que gira alto, faz de tudo = 4 macio), da categoria do carro (os mais caros giram mais e roncam mais grosso)
+   e da descricao (seis/V8/turbo). Cada modelo ganha uma pequena diferenca so dele. Vale para voce e para os rivais.
+   (2) Batida forte: barulho de lataria amassando (e vidro quebrando quando trinca).
+   (3) Motor quase fundindo: bip de alerta (mais rapido quando esta no fim) e um estrondo quando funde.
+   S75.ligado=false desliga. ===== */
+var S75={ligado:true,perfis:{},bip:0,fundiu:false};window.S75=S75;
+(function(){if(!S75.ligado)return;try{
+ var TAB={};try{if(typeof CN69_TAB!=='undefined')CN69_TAB.forEach(function(t,ti){t.forEach(function(x){TAB[x[0]]={esp:x[3],kmh:x[2],tier:ti,d:x[4]||''}})})}catch(e){}
+ function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return ((h>>>0)%1000)/1000}
+ var BASE75={
+  a:{cil:8,lo:30,hi:200,amp:[1,.55,.88,.62,.97,.5,.8,.7],corpo:[68,165,450],drive:2.6,filtro:.9,vol:1.12,estouro:1},
+  d:{cil:6,lo:38,hi:230,amp:[1,.9,.96,.87,.98,.89],corpo:[100,280,760],drive:1.9,filtro:1.1,vol:.98,turbo:1,estouro:1},
+  t:{cil:4,lo:34,hi:200,amp:[1,.82,.94,.76],corpo:[105,260,640],drive:2.2,filtro:1.05,vol:1,turbo:1},
+  c:{cil:4,lo:40,hi:240,amp:[1,.85,.95,.8],corpo:[120,320,860],drive:1.7,filtro:1.15,vol:.95},
+  g:{cil:4,lo:32,hi:185,amp:[1,.7,.9,.65],corpo:[95,240,600],drive:1.6,filtro:.95,vol:.95}};
+ function perfil(modelo){var id='c75_'+modelo;if(MOTORES[id])return id;var T=TAB[modelo]||{esp:'g',tier:1,d:''},b=BASE75[T.esp]||BASE75.g,h=hash(modelo),h2=hash(modelo+'#');
+  var m=JSON.parse(JSON.stringify(b)),d=T.d.toLowerCase();
+  if(/seis|6 cil/.test(d)&&m.cil<6){m.cil=6;m.amp=[1,.9,.96,.87,.98,.89]}
+  if(/v8|oito|v-8/.test(d)){m.cil=8;m.amp=BASE75.a.amp.slice();m.estouro=1;m.corpo=[m.corpo[0]*.8,m.corpo[1]*.85,m.corpo[2]*.85]}
+  if(/turbo/.test(d))m.turbo=1;
+  var t=T.tier||0;m.hi=Math.round(m.hi*(1+t*.05));m.drive=+(m.drive+t*.08).toFixed(2);
+  var f=.9+h*.2;m.corpo=m.corpo.map(function(c){return Math.round(c*f)});m.lo=Math.round(m.lo*(.94+h2*.12));
+  MOTORES[id]=m;S75.perfis[modelo]=id;return id}
+ S75.perfil=perfil;
+ function kartDoMotor(e){try{if(typeof A==='undefined'||!A)return null;if(e===A.motor)return karts[0];var i=A.rivais?A.rivais.indexOf(e):-1;return i>=0?karts[i+1]:null}catch(_){return null}}
+ var tm0=trocarMotor;trocarMotor=function(e,tipo){try{var k=kartDoMotor(e);if(k&&k.m&&k.m.c50&&!(typeof ARRANCADA!=='undefined'&&ARRANCADA&&tipo==='dragster'))tipo=perfil(k.m.c50)}catch(_){}return tm0.call(this,e,tipo)};
+ // ---------- batida forte: lataria e vidro ----------
+ var eb0=efeitoBatida;efeitoBatida=function(mx,mz,forte,quem){var r=eb0.apply(this,arguments);try{
+   var eu=false;(quem||[]).forEach(function(p){if(p&&p[0]&&p[0].hu>=0)eu=true});
+   if(eu&&forte>15&&!(typeof D74!=='undefined'&&d74Modo()===0)){var f=Math.min(1,(forte-15)/20);
+    burst(.22+f*.15,.1+f*.1,2200,'bandpass',700);burst(.14,.14+f*.1,240,'lowpass',90);burst(.3+f*.2,.05+f*.05,3800,'highpass',1600,.04);
+    if(forte>22)for(var i=0;i<4;i++)tone(2400+Math.random()*2600,.08+Math.random()*.08,'triangle',.035,1800+Math.random()*1500,.05+i*.045)}}catch(_){}return r};
+ // ---------- motor quase fundindo: bip de alerta; estrondo quando funde ----------
+ setInterval(function(){try{if(typeof state==='undefined'||state!=='race'||typeof karts==='undefined')return;var k=null;for(var i=0;i<karts.length;i++)if(karts[i].hu===0)k=karts[i];
+   if(!k||!k.d74||k.fin||typeof d74Modo!=='function'||d74Modo()!==2){S75.fundiu=false;return}
+   if(k.fund74){if(!S75.fundiu){S75.fundiu=true;burst(.5,.25,160,'lowpass',50);burst(.35,.12,1200,'bandpass',300,.05);tone(90,.6,'sawtooth',.06,40,.02)}return}
+   S75.fundiu=false;var vida=1-k.d74.m;if(vida>.3)return;S75.bip-=.25;if(S75.bip>0)return;S75.bip=vida<.15?.5:1.1;
+   tone(880,.09,'square',.035,880);tone(660,.11,'square',.03,660,.12)}catch(_){}},250);
+}catch(e){console.error('v75_som: '+e)}})();
+/* ===== V75_MENU: as opcoes novas de corrida (Apresentação da pista, Dano do carro, Jeito de dirigir, Rivais erram)
+   tinham caido embaixo do titulo "VIBRAÇÃO E LOCUTOR" na aba Jogo. Aqui elas ganham a secao propria "CORRIDA".
+   As abas das Configuracoes (menu2.js) continuam iguais; isto roda antes delas serem montadas (na primeira abertura)
+   e mantem a ordem da navegacao igual a ordem na tela. M75.ligado=false desliga. ===== */
+var M75={ligado:true,ok:false};window.M75=M75;
+(function(){if(!M75.ligado)return;
+ var CORRIDA=['Apresentação da pista','Dano do carro','Jeito de dirigir','Rivais erram'];
+ function nome(it){var s=it.el&&it.el.querySelector&&it.el.querySelector('span');return s?s.textContent:''}
+ function monta(){try{if(typeof cfgItens==='undefined'||!$('rows'))return;if(typeof MN!=='undefined'&&MN.pronto)return;var raiz=$('rows');
+   var linhas=cfgItens.filter(function(it){return it.ops&&CORRIDA.indexOf(nome(it))>=0});if(!linhas.length)return;
+   var s=document.createElement('div');s.className='sec';s.textContent='CORRIDA';var ref=null;
+   [].slice.call(raiz.children).forEach(function(e){if(!ref&&e.className==='sec'&&/VIBRA/.test(e.textContent))ref=e});
+   raiz.insertBefore(s,ref);linhas.forEach(function(it){raiz.insertBefore(it.el,ref)});
+   var bot=cfgItens.filter(function(i){return !i.ops}),ops=cfgItens.filter(function(i){return i.ops});
+   ops.sort(function(a,b){return a.el.compareDocumentPosition(b.el)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1});
+   cfgItens.length=0;ops.concat(bot).forEach(function(i){cfgItens.push(i)});
+   cfgItens.forEach(function(it,idx){if(!it.ops)return;var b=it.el.querySelectorAll('b');
+    b[0].onclick=function(e){e.stopPropagation();cfgSel=idx;mudar(it,-1)};b[1].onclick=function(e){e.stopPropagation();cfgSel=idx;mudar(it,1)};
+    it.el.onclick=function(){cfgSel=idx;mudar(it,1)};it.el.onmouseenter=function(){cfgSel=idx;cfgMostrar()}});
+   M75.ok=true}catch(e){console.error('v75_menu: '+e)}}
+ setTimeout(monta,0);
+})();
 /* ===== v65 REPLAY com câmeras de TV + MODO FOTO.
    Grava posição/rotação/estado de todos os carros (20 amostras por segundo, últimos 80 s) em buffers circulares.
    Botão "Replay" na tela de resultado: câmeras fixas de beira de pista que trocam sozinhas, aérea, perto da roda e atrás;
