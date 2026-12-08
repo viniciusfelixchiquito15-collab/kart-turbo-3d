@@ -13989,13 +13989,19 @@ var PEN74={ligado:true,ativo:false,quedas:0,quebras:0,lado:null,LIM:16};window.P
  PEN74.chaos=chaos;
  // ---------- objetos do lado do penhasco descem para o vale; pneus da beira do penhasco somem ----------
  var m4=new THREE.Matrix4(),p=new V(),Z=new THREE.Matrix4().makeScale(0,0,0),movidos=0,pneus=0;
- scene.traverse(function(o){if(!o.isInstancedMesh||o.userData.pen74)return;var mud=false;
-  for(var q=0;q<o.count;q++){o.getMatrixAt(q,m4);p.setFromMatrixPosition(m4);var tdd=tdist(p.x,p.z);
+ // V76: desce pelo ponto mais baixo da base (assim nada fica flutuando na ribanceira) e mexe em TODAS as instancias (nao so nas visiveis agora)
+ function quedaBase(x,z,r){var d=queda(x,z);if(r>.5){var k=r*.8;[[k,0],[-k,0],[0,k],[0,-k],[k*.7,k*.7],[-k*.7,k*.7],[k*.7,-k*.7],[-k*.7,-k*.7]].forEach(function(o){var e=queda(x+o[0],z+o[1]);if(e<d)d=e})}return d}
+ // V76: na parede quase vertical do penhasco nao cabe arvore/pedra/casa: some (senao fica pendurada no ar)
+ function naRampa(x,z,r){var q0=queda(x,z),R=Math.max(3,r);if(q0>-1.5||q0<-138)return false;var mn=q0,mx=q0;[[R,0],[-R,0],[0,R],[0,-R]].forEach(function(o){var e=queda(x+o[0],z+o[1]);if(e<mn)mn=e;if(e>mx)mx=e});return mx-mn>Math.max(6,R*1.2)}
+ PEN74.rampa=0;var sc3=new V();
+ scene.traverse(function(o){if(!o.isInstancedMesh||o.userData.pen74)return;var mud=false;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();var gb=o.geometry.boundingBox,raio0=Math.max(gb.max.x-gb.min.x,gb.max.z-gb.min.z)/2;
+  var tot=Math.max(o.count,o.instanceMatrix?o.instanceMatrix.count:0,o.userData.full||0);
+  for(var q=0;q<tot;q++){o.getMatrixAt(q,m4);p.setFromMatrixPosition(m4);if(m4.elements[0]===0&&m4.elements[5]===0&&m4.elements[10]===0)continue;var tdd=tdist(p.x,p.z);
    if(tdd>HALF-1&&tdd<WALL+7&&!o.userData.veg){var n=perto(p.x,p.z,2);if(n&&eh(n.i,n.lat)&&Math.abs(n.lat)>HALF-1){o.setMatrixAt(q,Z);mud=true;pneus++;continue}}
-   var d=queda(p.x,p.z);if(d<-.5){m4.elements[13]+=d;o.setMatrixAt(q,m4);mud=true;movidos++}}
+   sc3.setFromMatrixScale(m4);var rq=Math.min(25,raio0*Math.max(sc3.x,sc3.z));if(naRampa(p.x,p.z,rq)){o.setMatrixAt(q,Z);mud=true;PEN74.rampa++;continue}var d=quedaBase(p.x,p.z,rq);if(d<-.5){m4.elements[13]+=d-(d<-8?Math.min(4,.4-d*.022):0);o.setMatrixAt(q,m4);mud=true;movidos++}}
   if(mud){o.instanceMatrix.needsUpdate=true;if(o.geometry.boundingSphere)o.geometry.boundingSphere.radius+=FUNDO+10}});
- scene.children.forEach(function(o){if(o.isInstancedMesh||o.isPoints||o.isLight||o.isCamera||o.userData.pen74)return;if(o.position.lengthSq()<1)return;var r=0;try{var b=new THREE.Box3().setFromObject(o);r=b.getSize(p).length()/2}catch(e){return}
-  if(r>90)return;var d=queda(o.position.x,o.position.z);if(d<-.5){o.position.y+=d;movidos++}});
+ var cx3=new V();function soltos(){scene.children.forEach(function(o){if(o.isInstancedMesh||o.isPoints||o.isLight||o.isCamera||o.userData.pen74||o.userData.p76||o.isSprite)return;if(typeof karts!=='undefined'&&karts.some(function(k){return k&&(k.mesh===o||k.g===o||k.obj===o)}))return;o.userData.p76=1;var r=0,bx;try{bx=new THREE.Box3().setFromObject(o);if(bx.isEmpty())return;r=bx.getSize(p).length()/2;bx.getCenter(cx3)}catch(e){return}
+  if(r>90)return;if(o.position.lengthSq()<1&&cx3.lengthSq()<1)return;var d=quedaBase(cx3.x,cx3.z,Math.min(25,r*.7));if(d<-.5){o.position.y+=d-(d<-8?.4:0);o.updateMatrix();o.updateMatrixWorld(true);movidos++;PEN74.soltos=(PEN74.soltos||0)+1}})}soltos();PEN74.soltosFn=soltos;
  PEN74.movidos=movidos;PEN74.pneus=pneus;
  // ---------- cerca de madeira ----------
  var cv=document.createElement('canvas');cv.width=64;cv.height=256;var x=cv.getContext('2d');x.fillStyle='#8a6a45';x.fillRect(0,0,64,256);
@@ -14049,7 +14055,7 @@ var PEN74={ligado:true,ativo:false,quedas:0,quebras:0,lado:null,LIM:16};window.P
  // neblina mais fechada + lascas
  var rr0=renderer.render,tA=0;renderer.render=function(){try{if(scene.fog){if(scene.fog.far>720)scene.fog.far=720;if(scene.fog.near>70)scene.fog.near=70}var t=performance.now()/1000,dt=Math.min(.1,tA?t-tA:0);tA=t;if(dt>0)lascasPasso(dt)}catch(e){}return rr0.apply(this,arguments)};
  // nova largada: cerca inteira de novo
- var sg0=startGame;startGame=function(){aviso(false);conserta();try{karts.forEach(function(k){k.p74=null})}catch(e){}return sg0.apply(this,arguments)};
+ var sg0=startGame;startGame=function(){aviso(false);conserta();try{karts.forEach(function(k){k.p74=null})}catch(e){}var r=sg0.apply(this,arguments);setTimeout(function(){try{soltos()}catch(e){}},0);return r};
  }catch(e){PEN74.erro=String(e&&e.stack||e);console.error('v74_penhasco: '+(e&&e.stack||e))}})();
 /* ===== V75_DIRECAO: cada tipo de carro com o seu jeito de dirigir (so para quem joga; os rivais seguem como estavam).
    Antes todos usavam a mesma direcao (so +-5% de aceleracao/aderencia). Agora:
@@ -14193,6 +14199,120 @@ var M75={ligado:true,ok:false};window.M75=M75;
     it.el.onclick=function(){cfgSel=idx;mudar(it,1)};it.el.onmouseenter=function(){cfgSel=idx;cfgMostrar()}});
    M75.ok=true}catch(e){console.error('v75_menu: '+e)}}
  setTimeout(monta,0);
+})();
+/* =====================================================================
+   V76_FOTO_CASUAL (07/12/2026) · foto de cada carro na escolha do Casual.
+   Antes a linha "Carro" do Casual (v72_casual.js) so mostrava o nome.
+    1) a linha "Carro" ganha uma miniatura do carro escolhido;
+    2) embaixo dela, uma faixa que rola de lado com a foto + nome de todos
+       os carros (e o "Padrão da pista"); tocar/clicar numa foto escolhe o carro.
+       As fotos da faixa nao sao botoes, entao o controle/teclado continua
+       andando no menu igual antes (setas na linha "Carro" trocam o carro).
+   As fotos sao tiradas no proprio jogo, com o mesmo buildKart das corridas,
+   no renderer que ja existe (alvo fora da tela, sem segundo WebGL), um carro
+   por vez e so com o menu aberto. Ficam guardadas na memoria (FOTO76.cache).
+   Celular (sem carros novos): so a foto do "Padrão da pista", sem faixa.
+   Se algo falhar: console.error('v76foto: ...') e a tela fica como antes.
+   FOTO76.ligado=false desliga.
+   ===================================================================== */
+var FOTO76={ligado:true,cache:{},fila:[],rodando:false,feitas:0,erros:[],W:256,H:160,perto:.6,pausa:250};window.FOTO76=FOTO76;
+(function(){
+function erro(n,e){var s=n+': '+(e&&e.stack||e);FOTO76.erros.push(s);if(FOTO76.erros.length>30)FOTO76.erros.shift();console.error('v76foto: '+s)}
+
+/* ---------- lista de carros (a mesma do v72_casual) ---------- */
+function lista(){try{if(typeof CN69==='undefined'||!CN69.on||!CN69.info||typeof CN69_LISTA==='undefined')return [];
+  return CN69_LISTA.filter(function(x){var i=cn69Id(x.id);return i&&CN69.info[i]})}catch(e){return []}}
+function tipoPadrao(){try{var p=PISTAS[OP.trilha];return (p&&p.carro)||'kart'}catch(e){return 'kart'}}
+// chave da foto: id do carro novo, ou "padrao:<tipo>" para o carro padrao da pista
+function chaveDe(id){return id?id:'padrao:'+tipoPadrao()}
+function cfgDe76(ch){var base=Object.assign({},(typeof CFG!=='undefined'&&CFG[0])||{});
+ if(ch.indexOf('padrao:')===0)return {cfg:base,tipo:ch.slice(7)};
+ var i=cn69Id(ch);return {cfg:Object.assign(base,{vid:ch,col:CN69.info[i].cor}),tipo:'esportivo'}}
+
+/* ---------- estudio (montado uma vez, desmontado quando a fila acaba) ---------- */
+var E=null;
+function estudio(){if(E)return E;var sc=new THREE.Scene();sc.background=new THREE.Color(0x161d2e);
+ var luzes=[new THREE.HemisphereLight(0xe6eeff,0x2a3048,1.25)],a=new THREE.DirectionalLight(0xffffff,2.3),b=new THREE.DirectionalLight(0x9db8ff,1.1),c=new THREE.DirectionalLight(0xffe2c0,.8);
+ a.position.set(6,9,7);b.position.set(-7,4,-5);c.position.set(-5,3,8);luzes.push(a,b,c);luzes.forEach(function(l){sc.add(l)});
+ var cv=document.createElement('canvas');cv.width=cv.height=128;var x=cv.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,64);
+ g.addColorStop(0,'rgba(52,64,98,1)');g.addColorStop(.6,'rgba(30,38,62,1)');g.addColorStop(1,'rgba(22,29,46,1)');x.fillStyle=g;x.fillRect(0,0,128,128);
+ var tx=new THREE.CanvasTexture(cv),cg=new THREE.CircleGeometry(9,48),cm=new THREE.MeshBasicMaterial({map:tx}),chao=new THREE.Mesh(cg,cm);chao.rotation.x=-Math.PI/2;chao.position.y=.005;sc.add(chao);
+ var rt=new THREE.WebGLRenderTarget(FOTO76.W,FOTO76.H);if(THREE.sRGBEncoding)rt.texture.encoding=THREE.sRGBEncoding;try{rt.samples=4}catch(e){}
+ var cam=new THREE.PerspectiveCamera(30,FOTO76.W/FOTO76.H,.1,120),tela=document.createElement('canvas');tela.width=FOTO76.W;tela.height=FOTO76.H;
+ return E={sc:sc,rt:rt,cam:cam,tela:tela,px:new Uint8Array(FOTO76.W*FOTO76.H*4),lixo:[tx,cg,cm,rt]}}
+function desmonta(){if(!E)return;try{E.lixo.forEach(function(o){o.dispose()})}catch(e){erro('desmonta',e)}E=null}
+
+// geometrias que o jogo esta usando agora (menu/corrida): nunca jogar fora
+function naCena(){var s=new Set();try{if(typeof scene!=='undefined')scene.traverse(function(o){if(o.geometry)s.add(o.geometry)})}catch(e){}return s}
+function cn(){return typeof CN69!=='undefined'&&CN69.c&&CN69.gw?CN69:null}
+function chaves(){var C=cn();return C?{c:Object.keys(C.c),gw:Object.keys(C.gw)}:{c:[],gw:[]}}
+// libera o que foi montado so para a foto. Carro novo que ja estava guardado (CN69.c / CN69.gw) antes da foto continua guardado;
+// o que a foto criou e ninguem usa e jogado fora e sai da memoria (se escolherem o carro, a corrida monta de novo)
+function solta(g,antes){try{var s=naCena(),C=cn(),fica=new Set();
+  if(C){Object.keys(C.c).forEach(function(n){var gs=C.c[n].g,k,usa=false;for(k in gs)if(gs[k]&&s.has(gs[k]))usa=true;
+     if(antes.c.indexOf(n)<0&&!usa){for(k in gs)if(gs[k])gs[k].dispose();delete C.c[n]}else for(k in gs)fica.add(gs[k])});
+   Object.keys(C.gw).forEach(function(k){var q=C.gw[k];if(antes.gw.indexOf(k)<0&&q&&!s.has(q)){q.dispose();delete C.gw[k]}else fica.add(q)})}
+  g.traverse(function(o){if(o.geometry&&!s.has(o.geometry)&&!fica.has(o.geometry))o.geometry.dispose()})}catch(e){erro('solta',e)}}
+
+/* ---------- tirar uma foto ---------- */
+function fotografa(ch){var e=estudio(),d=cfgDe76(ch),antes=chaves(),m=buildKart(d.cfg,d.tipo),url='';
+ try{if(m.sombra)m.sombra.visible=false;m.g.position.set(0,0,0);m.g.rotation.set(0,0,0);if(m.pv)m.pv.rotation.y=0;e.sc.add(m.g);m.g.updateMatrixWorld(true);
+  // enquadra pelo tamanho do carro (os carros novos sao maiores que os karts)
+  var bx=new THREE.Box3().setFromObject(m.g),cen=bx.getCenter(new THREE.Vector3()),sz=bx.getSize(new THREE.Vector3());
+  if(!(sz.x>.2&&sz.x<30&&sz.z>.2&&sz.z<30)){cen.set(0,.75,0);sz.set(2.4,1.5,3.6)}
+  var r=Math.max(sz.x,sz.z*.82,sz.y*1.4)*.62,dist=r/Math.tan(15*Math.PI/180)*FOTO76.perto,dir=new THREE.Vector3(5.4,2.6,7.4).normalize();
+  e.cam.position.copy(cen).addScaledVector(dir,dist);e.cam.lookAt(cen.x,cen.y-sz.y*.08,cen.z);e.cam.updateMatrixWorld();
+  var old=renderer.getRenderTarget(),oa=renderer.autoClear,camAnt=typeof FPS65!=='undefined'?FPS65.camAtual:null;
+  try{renderer.setRenderTarget(e.rt);renderer.autoClear=true;renderer.render(e.sc,e.cam);renderer.readRenderTargetPixels(e.rt,0,0,FOTO76.W,FOTO76.H,e.px)}
+  finally{renderer.setRenderTarget(old);renderer.autoClear=oa;if(typeof FPS65!=='undefined')FPS65.camAtual=camAnt}
+  var px=e.px,W=FOTO76.W,H=FOTO76.H,soma=0;for(var i=0;i<px.length;i+=256)soma+=px[i]+px[i+1]+px[i+2];
+  if(soma>200){var cx=e.tela.getContext('2d'),im=cx.createImageData(W,H);for(var y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);cx.putImageData(im,0,0);url=e.tela.toDataURL('image/jpeg',.85)}}
+ finally{e.sc.remove(m.g);solta(m.g,antes)}
+ return url}
+
+/* ---------- fila: um carro por vez, so com o menu aberto ---------- */
+function podeAgora(){return typeof state==='undefined'||state==='menu'}
+function pede(ch,frente){if(FOTO76.cache[ch]!==undefined)return;var i=FOTO76.fila.indexOf(ch);if(i>=0)FOTO76.fila.splice(i,1);if(frente)FOTO76.fila.unshift(ch);else FOTO76.fila.push(ch);roda()}
+function depois(f){if(window.requestIdleCallback)requestIdleCallback(f,{timeout:400});else setTimeout(f,60)}
+function roda(){if(FOTO76.rodando||!FOTO76.ligado)return;if(!FOTO76.fila.length){desmonta();return}FOTO76.rodando=true;
+ depois(function(){FOTO76.rodando=false;var prox=FOTO76.pausa;
+  try{if(!podeAgora()){prox=1500;return}
+   var ch=FOTO76.fila.shift();if(ch===undefined||FOTO76.cache[ch]!==undefined){prox=0;return}
+   var u='',t0=performance.now();try{u=fotografa(ch)}catch(e){erro('foto '+ch,e);u=''}FOTO76.cache[ch]=u;if(u)FOTO76.feitas++;FOTO76.ms=Math.round(performance.now()-t0);
+   try{poeFoto(ch)}catch(e){erro('poe',e)}}
+  catch(e){erro('fila',e)}
+  finally{setTimeout(roda,prox)}})}
+
+/* ---------- tela ---------- */
+// enquanto a foto nova nao fica pronta: a foto pronta da loja (so PC, ja vem na pagina), senao um carrinho
+var PRONTAS;function pronta(ch){try{if(PRONTAS===undefined)PRONTAS=(typeof cn69Txt==='function'&&cn69Txt('fotos'))||null;var n=cn69Id(ch);return PRONTAS&&n&&PRONTAS[n]?'data:image/jpeg;base64,'+PRONTAS[n]:''}catch(e){PRONTAS=null;return ''}}
+function img(ch,cls){var u=FOTO76.cache[ch]||pronta(ch);return '<span class="f76f'+(cls?' '+cls:'')+'" data-f76="'+ch+'">'+(u?'<img src="'+u+'" alt="">':'<i>🏎️</i>')+'</span>'}
+function poeFoto(ch){var u=FOTO76.cache[ch];if(!u)return;Array.prototype.forEach.call(document.querySelectorAll('.f76f[data-f76="'+ch+'"]'),function(el){el.innerHTML='<img src="'+u+'" alt="">'})}
+function estilo(){if(document.getElementById('f76css'))return;var s=document.createElement('style');s.id='f76css';
+ s.textContent='#carro72 em{display:flex;align-items:center;gap:10px}#carro72 .f76f{flex:none}'+
+  '.f76f{display:inline-flex;align-items:center;justify-content:center;width:64px;height:40px;border-radius:5px;overflow:hidden;background:#161d2e;border:1px solid rgba(255,255,255,.18)}'+
+  '.f76f img{width:100%;height:100%;object-fit:cover;display:block}.f76f i{font-style:normal;font-size:18px;opacity:.6}'+
+  '#f76tira{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;padding:4px 6px 4px;scrollbar-color:rgba(255,255,255,.3) transparent;border-bottom:1px solid rgba(255,255,255,.13);scrollbar-width:thin;-webkit-overflow-scrolling:touch}'+
+  '#f76tira .f76c{flex:none;width:68px;cursor:pointer;text-align:center;color:rgba(255,255,255,.6);font-size:9px;line-height:1.1;letter-spacing:0;text-transform:uppercase;border-radius:6px;padding:2px;border:2px solid transparent}'+
+  '#f76tira .f76c .f76f{width:64px;height:40px}#f76tira .f76c b{display:block;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+  '#f76tira .f76c:hover{color:#fff}#f76tira .f76c.on{border-color:#ffd23f;color:#ffd23f}';
+ document.head.appendChild(s)}
+function tira(b,l){var t=document.getElementById('f76tira');
+ if(!l.length||!b||b.style.display==='none'){if(t)t.style.display='none';return}
+ var sel=OP.carro72||'',pad=chaveDe('');
+ if(!t||t.previousElementSibling!==b||t.getAttribute('data-p')!==pad){if(t)t.remove();t=document.createElement('div');t.id='f76tira';t.setAttribute('data-p',pad);
+  var h='<div class="f76c" data-id="">'+img(pad)+'<b>Padrão</b></div>';l.forEach(function(x){h+='<div class="f76c" data-id="'+x.id+'" title="'+x.n+'">'+img(x.id)+'<b>'+x.n+'</b></div>'});
+  t.innerHTML=h;b.parentNode.insertBefore(t,b.nextSibling);
+  t.onclick=function(ev){var c=ev.target.closest&&ev.target.closest('.f76c');if(!c)return;ev.stopPropagation();try{OP.carro72=c.getAttribute('data-id')||'';salvar();rotulos()}catch(e){erro('clique',e)}}}
+ t.style.display='';var on=null;Array.prototype.forEach.call(t.children,function(c){var s=(c.getAttribute('data-id')||'')===sel;c.classList.toggle('on',s);if(s)on=c});
+ if(on){var a=on.offsetLeft-t.offsetLeft,w=t.clientWidth;if(a<t.scrollLeft||a+on.offsetWidth>t.scrollLeft+w)t.scrollLeft=Math.max(0,a-(w-on.offsetWidth)/2)}
+ // pede as fotos: a escolhida primeiro, depois as outras em ordem
+ var ja=chaveDe(sel);if(pad!==ja)pede(pad);l.forEach(function(x){if(x.id!==ja)pede(x.id)})}
+function atualiza(){if(!FOTO76.ligado)return;var b=document.getElementById('carro72');if(!b)return;estilo();
+ var ch=chaveDe(OP.carro72||''),em=b.querySelector('em');if(em&&!em.querySelector('.f76f'))em.insertAdjacentHTML('afterbegin',img(ch));
+ pede(ch,true);tira(b,lista())}
+
+try{rotulos=(function(ant){return function(){var r=ant.apply(this,arguments);try{atualiza()}catch(e){erro('rotulos',e)}return r}})(rotulos)}catch(e){erro('embrulho',e)}
 })();
 /* ===== v65 REPLAY com câmeras de TV + MODO FOTO.
    Grava posição/rotação/estado de todos os carros (20 amostras por segundo, últimos 80 s) em buffers circulares.
