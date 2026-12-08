@@ -1,11 +1,11 @@
 // Service worker do Kart Turbo 3D. Para publicar uma versao nova, mude o numero abaixo.
-var VERSAO = 'kt3d-v116';
-var ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './carros/c50_base.js?v=faccdf2af1'];
+var VERSAO = 'kt3d-v117';
+var ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './c50_base.js?v=c7b6a86a66'];
 // V77: os carros (pasta carros/) ficam num guardado proprio que NAO e apagado a cada versao nova.
 // Cada carro e guardado na primeira vez que e baixado. O endereco tem ?v=codigo: carro mudou = endereco novo
 // (o jogo apaga sozinho os carros velhos do guardado, ver v77_carros_demanda.js).
 var CARROS = 'kt3d-carros';
-function ehCarro(u) { return u.indexOf('/carros/') >= 0 || u.indexOf('carros/') === 2; }
+function ehCarro(u) { return /\/c50_[a-z0-9]+\.js/.test(u); }
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQUIVOS.filter(function (f) { return !ehCarro(f) })) })
     .then(function () { return caches.open(CARROS) })
