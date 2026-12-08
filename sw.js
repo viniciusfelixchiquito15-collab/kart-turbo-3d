@@ -1,6 +1,6 @@
 // Service worker do Kart Turbo 3D. Para publicar uma versao nova, mude o numero abaixo.
-var VERSAO = 'kt3d-v109';
-var ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png'];
+var VERSAO = 'kt3d-v113';
+var ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './carros_c50_1.js', './carros_c50_2.js', './carros_c50_3.js', './carros_c50_4.js'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQUIVOS) }).then(function () { return self.skipWaiting() }));
 });
