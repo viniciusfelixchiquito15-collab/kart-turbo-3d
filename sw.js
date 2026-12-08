@@ -2,7 +2,7 @@
 var VERSAO = 'kt3d-v113';
 var ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './carros_c50_1.js', './carros_c50_2.js', './carros_c50_3.js', './carros_c50_4.js'];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQUIVOS) }).then(function () { return self.skipWaiting() }));
+  e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQUIVOS.filter(function (f) { return f.indexOf('carros_c50_') < 0 })).then(function () { return Promise.all(ARQUIVOS.filter(function (f) { return f.indexOf('carros_c50_') >= 0 }).map(function (f) { return c.add(f).catch(function () {}) })) }) }).then(function () { return self.skipWaiting() }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
